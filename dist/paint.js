@@ -1,5 +1,9 @@
 import {catalog,groups,furniturePages,rooms} from './catalog.js'
 import {W,H,pitch,backdrop,surface,carpet} from './room.js'
+import {rearFrames} from './back-art.js'
+import {ordered,splitLayers,canTurn} from './arrange.js'
+import {recolor} from './fabric.js'
+export {ordered} from './arrange.js'
 
 export const images={}, urls={}, masks={}
 const baseCache = new Map()
@@ -12,6 +16,7 @@ function base({theme,floor}) {
   return baseCache.get(id)
 }
 const pending = new Map()
+const rearPages=new Map(), backs={}, fabrics=new Map()
 // A thumbnail, a dragged sticker and the canvas all use the same decoded
 // file. Keep its local URL until the document closes, including offline.
 async function illustration(key){
@@ -43,6 +48,11 @@ async function illustration(key){
     }
   }
 }
+function mask(key,source){
+  const ctx=surface(64,64)
+  ctx.drawImage(source,0,0,64,64)
+  masks[key]=ctx.getImageData(0,0,64,64).data
+}
 export function loadSticker(key) {
   if (pending.has(key))return pending.get(key)
   const ready=(async()=>{
@@ -54,32 +64,79 @@ export function loadSticker(key) {
       urls[key]=images[key].src
     }
     if(key==='sky') return
-    const ctx=surface(64,64)
-    ctx.drawImage(images[key],0,0,64,64)
-    masks[key]=ctx.getImageData(0,0,64,64).data
+    mask(key,images[key])
   })()
   pending.set(key,ready)
   ready.catch(()=>pending.delete(key))
   return ready
 }
+export function loadRear(key){
+  if(!canTurn(key))return Promise.resolve()
+  const [page]=rearFrames[key]
+  if(!rearPages.has(page)){
+    const ready=illustration('turns/page-'+page).then(sheet=>{
+      for(const [name,[n,x,y,w,h]] of Object.entries(rearFrames)){
+        if(n!==page)continue
+        const c=surface(w,h)
+        c.drawImage(sheet,x,y,w,h,0,0,w,h)
+        backs[name]=c.canvas
+        mask('~'+name,c.canvas)
+      }
+      if(sheet.src.startsWith('blob:'))URL.revokeObjectURL(sheet.src)
+    })
+    rearPages.set(page,ready)
+    ready.catch(()=>rearPages.delete(page))
+  }
+  return rearPages.get(page)
+}
+export function artFor(it){
+  const source=it.rear?backs[it.key]:images[it.key],d=it.design
+  if(!d||!(d.body||d.detail||d.pattern||d.marks.length))return source
+  const id=it.key+(it.rear?'~':'')+JSON.stringify(d)
+  let art=fabrics.get(id)
+  if(art)fabrics.delete(id)
+  else {
+    art=recolor(source,it)
+    if(fabrics.size>=32)fabrics.delete(fabrics.keys().next().value)
+  }
+  fabrics.set(id,art)
+  return art
+}
 export async function loadArt(savedItems=[]){
   // Other trays can finish loading after the room is already playable.
-  const needed=new Set(['sky','cat',...savedItems.map(it=>it.key),
+  const needed=new Set(['sky','cat','sun','moon',...savedItems.map(it=>it.key),
     ...furniturePages[0].items,...groups.map(g=>g.icon)])
   for(const room of rooms)for(const [key] of room.puzzle)needed.add(key)
-  await Promise.all([...needed].map(loadSticker))
+  await Promise.all([...needed].map(loadSticker).concat(savedItems.filter(it=>it.rear).map(it=>loadRear(it.key))))
 }
 export function size(item) {
-  const {key,x,scale}=item, data=catalog[key], img=images[key]
+  const {key,x,scale=1}=item, data=catalog[key], img=images[key]
   const w=data.width*scale
   const skew=data.kind==='wall'?(x<500?-pitch:pitch):0
   const h=w*img.height/img.width*(skew?1.1:1)
-  return {w,h,skew,maxH:h+Math.abs(skew*w)}
+  const angle=(item.tilt||0)*Math.PI/180, ca=Math.abs(Math.cos(angle)),sa=Math.abs(Math.sin(angle))
+  const maxW=w*ca+h*sa,maxH=w*sa+h*ca
+  return {w,h,skew,angle,maxW,maxH:maxH+Math.abs(skew*maxW),flatH:maxH}
+}
+// Draw one design in a thumbnail or on the maker stage. Return the same
+// transform used for placing stamps with a finger on the preview.
+export function sample(canvas,item){
+  const c=canvas.getContext('2d'),{width,height}=canvas
+  const {w,h,maxW,flatH,angle}=size(item)
+  const k=Math.min(width/maxW,height/flatH)*.96
+  c.clearRect(0,0,width,height)
+  c.save()
+  c.translate(width/2,height/2)
+  c.rotate(angle)
+  c.scale(item.flip?-k:k,k)
+  c.drawImage(artFor(item),-w/2,-h/2,w,h)
+  c.restore()
+  return (u,v)=>local(item,(u-.5)*width/k,(v-.5)*height/k)
 }
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 export function place(item,x,y) {
   const kind=catalog[item.key].kind
-  const {w,h}=size(item)
+  const {maxW:w,flatH:h}=size(item)
   // Keep a part of the object over the surface. Broad limits let children
   // intentionally overlap things and put a toy on another sticker.
   const margin=Math.max(48,.48*w+12)
@@ -100,44 +157,46 @@ export function place(item,x,y) {
   }
   return {...item,x:Math.round(x),y:Math.round(y)}
 }
-export function over(item,x,y,soft=false) {
-  const {w,h,skew}=size(item)
-  const dx=(x-item.x)*(item.flip?-1:1)
-  const dy=y-item.y-(x-item.x)*skew
-  const tx=Math.floor(64*(dx/w+.5)),ty=Math.floor(64*(dy/h+.5))
-  if(soft) return Math.abs(dx)<w*.52+8 && Math.abs(dy)<h*.52+8
-  return tx>=0 && tx<64 && ty>=0 && ty<64 && masks[item.key][(ty*64+tx)*4+3]>65
+function local(item,x,y){
+  const {w,h,angle}=size(item)
+  const dx=(x*Math.cos(angle)+y*Math.sin(angle))*(item.flip?-1:1)
+  const dy=y*Math.cos(angle)-x*Math.sin(angle)
+  const u=dx/w+.5,v=dy/h+.5,tx=Math.floor(64*u),ty=Math.floor(64*v)
+  const pixels=masks[(item.rear?'~':'')+item.key]
+  const inside=tx>=0&&tx<64&&ty>=0&&ty<64&&pixels[(ty*64+tx)*4+3]>65
+  return {u,v,inside,near:Math.abs(dx)<w*.52+8 && Math.abs(dy)<h*.52+8}
 }
-export function ordered(items) {
-  const level={wall:0,rug:1,object:2}
-  return [...items].sort((a,b)=>level[catalog[a.key].kind]-level[catalog[b.key].kind])
+export function over(item,x,y,soft=false) {
+  const dx=x-item.x,pos=local(item,dx,y-item.y-dx*size(item).skew)
+  return soft?pos.near:pos.inside
 }
 export function findItem(items,x,y) {
   const order=ordered(items).reverse()
   return order.find(it=>over(it,x,y)) || order.find(it=>over(it,x,y,true))
 }
-function paint(c,it,ghost,active) {
-  const {x,y,key,flip}=it, {w,h,skew}=size(it)
+function paint(c,it,ghost,active,outlineOnly=false) {
+  const {x,y,key,flip}=it, {w,h,skew,angle,flatH}=size(it)
   c.save()
   if(ghost)c.globalAlpha=.46
   c.translate(x,y)
-  if (!skew && catalog[key].kind==='object' && !ghost) {
+  if (!skew && catalog[key].kind==='object' && !ghost&&!outlineOnly) {
     const spread=w*.52
     c.save()
-    c.translate(0,h*.391);c.scale(1,.27)
+    c.translate(0,flatH*.391);c.scale(1,.27)
     const g=c.createRadialGradient(0,0,spread*.22,0,0,spread)
     g.addColorStop(0,'#75330457');g.addColorStop(1,'#77390000')
     c.fillStyle=g;c.fillRect(-spread,-spread,2*spread,2*spread)
     c.restore()
   }
   c.transform(1,skew,0,1,0,0)
+  c.rotate(angle)
   c.scale(flip?-1:1,1)
   const scale=c.canvas.width/W
   c.shadowColor=active?'#ff6457':'#80361d56'
   c.shadowBlur=(active?12:4)*scale
   c.shadowOffsetY=(active?2:4)*scale
-  c.drawImage(images[key],-w/2,-h/2,w,h)
-  if(active || ghost) {
+  if(!outlineOnly)c.drawImage(artFor(it),-w/2,-h/2,w,h)
+  if(outlineOnly || ghost) {
     if(ghost)c.globalAlpha=.82
     c.shadowColor='transparent'
     c.strokeStyle=active?'#d55e4d':'#8c583f'
@@ -158,6 +217,7 @@ export function render(canvas,state,{selected,outline,targets=[],preview=false}=
   c.clearRect(0,0,W,H)
   c.drawImage(base(state),0,0,W,H)
   for(const item of ordered(state.items))paint(c,item,false,item===selected && outline)
+  if(selected&&outline)paint(c,selected,false,true,true)
   if(!preview)for(const item of targets)paint(c,item,true,false)
 }
 export function picture(state,width=1600) {
@@ -175,14 +235,11 @@ export function picture(state,width=1600) {
 export function dragPainter(canvas,state,original,kind,targets){
   const ratio=canvas.width/W
   const lower=surface(W,H,ratio)
-  const above=kind==='object'?null:surface(W,H,ratio)
+  const [below,overlaid]=splitLayers(state.items,original,kind)
+  const above=overlaid.length?surface(W,H,ratio):null
   lower.drawImage(base(state),0,0,W,H)
-  for (const item of ordered(state.items)){
-    if(item===original)continue
-    const type=catalog[item.key].kind
-    const foreground=above && (type==='object'||(type==='rug'&&kind==='wall'))
-    paint(foreground?above:lower,item,false,false)
-  }
+  for(const item of below)paint(lower,item,false,false)
+  for(const item of overlaid)paint(above,item,false,false)
   const c=canvas.getContext('2d')
   return {
     frame(item){

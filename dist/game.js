@@ -1,4 +1,5 @@
 import {catalog,rooms,freshRoom,piece,themes,floors} from './catalog.js'
+import {paintable,validOptions} from './arrange.js'
 
 export const saveKey = 'sticker-nook-v1'
 export const capacity=120
@@ -7,8 +8,17 @@ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
 export function validRoom(s) {
   return s && Number.isInteger(s.theme) && themes[s.theme] && Number.isInteger(s.floor) &&
     floors[s.floor] && Array.isArray(s.items) && s.items.length<=capacity && s.items.every(it=>
-      it && Object.hasOwn(catalog,it.key) && inRange(it.x,0,1000) && inRange(it.y,0,840) &&
-      inRange(it.scale,.4,2) && typeof it.flip==='boolean')
+      it && typeof it.key==='string' && Object.hasOwn(catalog,it.key) && inRange(it.x,0,1000) && inRange(it.y,0,840) &&
+      inRange(it.scale,.4,2) && typeof it.flip==='boolean' && validOptions(it))
+}
+// Only the look follows a design into another room. Never carry its
+// location, size or stacking order along with it.
+export function template({key,flip,rear,tilt,design}) {
+  return clone({key,flip,rear,tilt,design})
+}
+const maxDesigns=32
+function validTemplate(item){
+  return item&&typeof item.key==='string'&&paintable(item.key)&&typeof item.flip==='boolean'&&validOptions(item)
 }
 export class Game {
   constructor(){
@@ -16,6 +26,7 @@ export class Game {
     try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
     this.index=Number.isInteger(data?.index) && rooms[data.index]?data.index:0
     this.sound=data?.sound!==false
+    this.designs=Array.isArray(data?.designs)?data.designs.filter(validTemplate).slice(0,maxDesigns).map(template):[]
     this.pages=rooms.map((room,i)=>({
       state:validRoom(data?.pages?.[i])?data.pages[i]:freshRoom(room),
       past:[],future:[]
@@ -30,9 +41,17 @@ export class Game {
   }
   save() {
     try{
-      localStorage.setItem(saveKey,JSON.stringify({index:this.index,sound:this.sound,pages:this.pages.map(p=>p.state)}))
+      localStorage.setItem(saveKey,JSON.stringify({index:this.index,sound:this.sound,pages:this.pages.map(p=>p.state),
+        ...(this.designs.length?{designs:this.designs}:{})}))
       return true
     }catch{return false}
+  }
+  remember(item){
+    if(!validTemplate(item))return
+    const saved=template(item)
+    const id=JSON.stringify(saved)
+    this.designs=[saved,...this.designs.filter(other=>JSON.stringify(other)!==id)].slice(0,maxDesigns)
+    this.save()
   }
   edit(fn){
     const pg=this.page

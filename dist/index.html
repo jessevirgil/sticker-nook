@@ -19,7 +19,8 @@
     <h1><img src="art/logo.webp" alt="Sticker Nook" draggable="false"></h1>
     <button class="pill" id="roomChoice" aria-haspopup="dialog" title="Choose a room"><span data-i="home"></span><span id="roomName">Cozy Bedroom</span><span data-i="down"></span></button>
     <div class="controls">
-      <button class="round" id="sound" aria-label="Sound" title="Sound" aria-pressed="true" data-i="volume"></button>
+      <button class="round" id="music" aria-label="Music" title="Music" aria-haspopup="dialog" aria-pressed="false" data-i="music"></button>
+      <button class="round" id="sound" aria-label="Sticker sounds" title="Sticker sounds" aria-pressed="true" data-i="volume"></button>
       <button class="round" id="help" aria-label="How to play" title="How to play" data-i="help"></button>
       <button class="pill primary" id="save" aria-label="Save picture"><span data-i="camera"></span><span>Save</span></button>
     </div>
@@ -36,6 +37,8 @@
         <button class="round" id="undo" aria-label="Undo" title="Undo" data-i="undo" disabled></button>
         <button class="round" id="redo" aria-label="Redo" title="Redo" data-i="redo" disabled></button>
         <div class="divider"></div>
+        <button class="round labeled" id="maker" aria-label="Make furniture" title="Make furniture" aria-haspopup="dialog"><span data-i="brush"></span>Make</button>
+        <button class="round labeled" id="layers" aria-label="Layers" title="Layers" aria-haspopup="dialog"><span data-i="layers"></span>Layers</button>
         <button class="round" id="style" aria-label="Wallpaper and floor" title="Wallpaper and floor" data-i="palette"></button>
         <button class="round" id="guide" aria-label="Picture puzzle" title="Picture puzzle" data-i="guide"></button>
         <button class="round" id="clear" aria-label="Clear room" title="Clear room" data-i="bin"></button>
@@ -79,7 +82,7 @@
   <div id="content"></div>
 </dialog>
 <div id="loading"><span>Opening your sticker book…</span></div>
-<div id="floating" hidden><img alt=""></div>
+<div id="floating" hidden><canvas></canvas></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

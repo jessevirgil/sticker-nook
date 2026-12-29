@@ -2,8 +2,11 @@ import {groups,rooms,themes,floors,catalog,piece,furniturePages} from './catalog
 import {nestKitten} from './furniture.js'
 import {Game,capacity,clone} from './game.js'
 import {W,H,surface} from './room.js'
-import {images,urls,loadArt,loadSticker,render,picture,findItem,size,place,clamp,dragPainter} from './paint.js'
+import {images,urls,loadArt,loadSticker,loadRear,render,picture,findItem,over,size,place,clamp,dragPainter,sample} from './paint.js'
 import {icon} from './icons.js'
+import {turn,paintable,ordered,restack} from './arrange.js'
+import {openMaker} from './maker.js'
+import {makePlayer,tracks} from './music.js'
 
 const $=id=>document.getElementById(id)
 const app=$('app'), canvas=$('scene'), world=$('world'), work=$('workspace')
@@ -14,7 +17,13 @@ let shelf=0
 let category=0, selected=null, drag=null, pinch=null, peek=false, noticeTimer, audio, storageWarning=false
 const view={width:0,height:0,zoom:1,x:0,y:0}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const editTools=[['smaller','Make smaller'],['bigger','Make bigger'],['flip','Flip'],['front','Bring to front'],['copy','Make a copy'],['bin','Remove sticker'],['check','Done']]
+const editTools=[
+  ['turn','Turn','Turn'],['back','Send to back','Back'],['front','Bring to front','Front'],
+  ['brush','Paint furniture','Paint'],['layers','Layers','Layers'],['check','Done','Done'],
+  ['smaller','Make smaller'],['bigger','Make bigger'],['flip','Flip'],['copy','Make a copy'],['bin','Remove sticker']
+]
+function getAudio(){return audio ||= new (window.AudioContext||window.webkitAudioContext)()}
+const music=makePlayer(getAudio,updateMusic)
 for(const el of document.querySelectorAll('[data-i]'))el.innerHTML=icon(el.dataset.i)
 function button(label,html,action,cls=''){
   const b=document.createElement('button')
@@ -26,7 +35,7 @@ function stickerImage(key){return '<img draggable="false" alt="" src="'+urls[key
 function pop(low=false){
   if(!game.sound)return
   try{
-    audio ||= new (window.AudioContext||window.webkitAudioContext)()
+    getAudio()
     if(audio.state==='suspended')audio.resume()
     const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
     o.frequency.setValueAtTime(low?520:320,t)
@@ -66,11 +75,15 @@ function inRoom(x,y){
 function refreshToolbar(){
   editor.hidden=!selected||!!drag||!!game.challenge
   if(editor.hidden)return
+  const custom=paintable(selected.key)
+  editor.querySelector('[data-tool=brush]').hidden=!custom
+  editor.querySelector('[data-tool=layers]').hidden=custom
+  if(custom)loadRear(selected.key).catch(()=>{})
   const {maxH}=size(selected),pt=screenPoint(selected)
   const bounds=work.getBoundingClientRect(),half=editor.offsetWidth/2
   const offset=maxH*view.width*view.zoom/W/2+13
   const top=pt.y-bounds.top-offset-editor.offsetHeight
-  const y=top>3?top:pt.y-bounds.top+offset
+  const y=top>3||pt.y-bounds.top>bounds.height/2?top:pt.y-bounds.top+offset
   editor.style.top=clamp(y,3,bounds.height-editor.offsetHeight-6)+'px'
   editor.style.left=clamp(pt.x-bounds.left-half,3,bounds.width-half*2-3)+'px'
   editor.querySelector('[data-tool=smaller]').disabled=selected.scale<=.45
@@ -114,8 +127,10 @@ function refresh(){
   $('undo').disabled=!game.page.past.length
   $('redo').disabled=!game.page.future.length
   $('clear').disabled=!game.state.items.length
+  $('layers').disabled=!game.state.items.length
   $('sound').setAttribute('aria-pressed',game.sound)
   $('sound').innerHTML=icon(game.sound?'volume':'muted')
+  updateMusic()
   $('puzzleActions').hidden=!game.challenge
   $('peek').setAttribute('aria-pressed',peek)
   if(game.challenge)fillBook()
@@ -155,10 +170,10 @@ function startPosition(key){
   if(score<300)zoom(1)
   return best
 }
-// Each sprite has one illustrated facing. New furniture faces into the
-// room. Once placed, its orientation is under the player's control.
-const facesRight=new Set(['bed','sofa','shelf','chair','drawers','desk','closet','piano','tv','bakery','hutch'])
-const facesLeft=new Set(['seat','fridge','stove','sink','record'])
+// New furniture starts facing into the room. Once placed, its
+// orientation is under the player's control.
+const facesRight=new Set(['bed','sofa','shelf','chair','seat','drawers','desk','closet','piano','tv','bakery','hutch'])
+const facesLeft=new Set(['fridge','stove','sink','record'])
 function newSticker(key,x,y){
   const side=catalog[key].facing
   const flip=x>500?(side==='right'||facesRight.has(key)):(side==='left'||facesLeft.has(key))
@@ -187,15 +202,27 @@ function pick(key,pt){
     addItem(placed)
   }
 }
-function edit(tool){
+async function edit(tool){
   if(!selected||drag)return
   const it=selected, state=game.state
   if(tool==='check'){selected=null;draw();return}
+  if(tool==='brush'){make(it);return}
+  if(tool==='layers'){layers();return}
   if(tool==='bin'){change(s=>s.items.splice(s.items.indexOf(it),1),null,true);return}
-  if(tool==='copy'){addItem(place(it,it.x+(it.x>680?-63:63),it.y+31));return}
+  if(tool==='copy'){addItem(place(clone(it),it.x+(it.x>680?-63:63),it.y+31));return}
+  if(tool==='turn'&&paintable(it.key)&&!it.rear){
+    try{await loadRear(it.key)}catch{notify('Could not load the other side. Try again.');return}
+    if(it!==selected||drag||dialog.open)return
+  }
   change(()=>{
     if(tool==='flip') it.flip=!it.flip
-    if(tool==='front'){state.items.splice(state.items.indexOf(it),1);state.items.push(it)}
+    if(['front','back','up','down'].includes(tool)){
+      if(!restack(state.items,it,tool))notify(tool==='front'||tool==='up'?'Already in front':'Already at the back')
+    }
+    if(tool==='turn'){
+      turn(it)
+      if(!paintable(it.key))Object.assign(it,place(it,it.x,it.y))
+    }
     if(tool==='smaller'||tool==='bigger'){
       it.scale=clamp(Math.round((it.scale+(tool==='bigger'?.15:-.15))*100)/100,.45,catalog[it.key].kind==='wall'?1.25:1.85)
       Object.assign(it,place(it,it.x,it.y))
@@ -256,8 +283,9 @@ function initBook(){
   slider.oninput=()=>showPage(Number(slider.value)-1)
   $('prevPage').onclick=()=>showPage(shelf-1)
   $('nextPage').onclick=()=>showPage(shelf+1)
-  for(const [id,label] of editTools){
-    const el=button(label,icon(id),()=>edit(id));el.dataset.tool=id;editor.append(el)
+  for(const [id,label,caption] of editTools){
+    const el=button(label,icon(id)+(caption||''),()=>edit(id),caption?'caption':'')
+    el.dataset.tool=id;editor.append(el)
   }
   groups.forEach(({name,icon,color},index)=>{
     const tab=button(name,stickerImage(icon),()=>{
@@ -306,7 +334,7 @@ function begin(e) {
   if(sticker?.disabled || (!sticker && (!work.contains(e.target)||editor.contains(e.target))))return
   e.preventDefault()
   const p=point(e)
-  const item=sticker||game.challenge?null:findItem(game.state.items,p.x,p.y)
+  const item=sticker||game.challenge?null:selected&&over(selected,p.x,p.y)?selected:findItem(game.state.items,p.x,p.y)
   const el=sticker||work
   el.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,key:sticker?.dataset.key,item,el,
@@ -349,15 +377,21 @@ function move(e){
   const it=drag.item||newSticker(drag.key,p.x,p.y)
   const moved=drag.item?place(it,p.x+drag.offsetX,p.y+drag.offsetY):it
   const next=nestKitten(moved,game.state.items.filter(i=>i!==drag.item),size)
+  drag.nested=next!==moved
   drag.painter ||= dragPainter(canvas,game.state,drag.item,catalog[it.key].kind,game.missing)
   $('floating').hidden=inside
   if(inside){
     drag.next=next
   }else{
-    const {w}=size(it)
+    const {maxW,flatH}=size(it)
     const f=$('floating')
-    if(f.firstElementChild.getAttribute('src')!==urls[it.key])f.firstElementChild.src=urls[it.key]
-    f.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;width:'+clamp(w*view.width/W,55,168)+'px;transform: translate(-50%,-50%) scaleX('+(it.flip?-1:1)+')'
+    if(drag.outside!==it.flip){
+      const thumb=f.firstElementChild
+      thumb.width=320;thumb.height=Math.round(320*flatH/maxW)
+      sample(thumb,it)
+      drag.outside=it.flip
+    }
+    f.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;width:'+clamp(maxW*view.width/W,55,168)+'px'
   }
   drag.painter.frame(inside?next:null)
 }
@@ -381,8 +415,8 @@ function end(e){
   if(d.item){
     if(d.moved && d.pt) {
       change(s=>{
-        s.items.splice(s.items.indexOf(d.item),1)
-        s.items.push(d.next)
+        s.items.splice(s.items.indexOf(d.item),1,d.next)
+        if(d.nested)restack(s.items,d.next,'front')
       })
       return
     }else if(!d.moved)selected=d.item
@@ -407,6 +441,8 @@ function keyboard(e){
     return
   }
   if(!selected)return
+  if(key.toLowerCase()==='r')edit('turn')
+  if(key==='['||key===']')edit(key==='['?'down':'up')
   if(['Backspace','Delete'].includes(key)){e.preventDefault();edit('bin')}
   if(key==='+'||key==='=')edit('bigger')
   if(key==='-')edit('smaller')
@@ -418,7 +454,7 @@ function keyboard(e){
     change(()=>Object.assign(selected,next),selected)
   }
 }
-function orderedForKeys(){return game.state.items.slice().reverse()}
+function orderedForKeys(){return ordered(game.state.items).reverse()}
 function setup(){
   app.addEventListener('pointerdown',begin)
   window.addEventListener('pointermove',move,{passive:false})
@@ -440,7 +476,10 @@ function setup(){
   $('plus').onclick=()=>zoom(view.zoom+.5)
   $('minus').onclick=()=>zoom(view.zoom-.5)
   $('fit').onclick=()=>zoom(1)
-  $('sound').onclick=()=>{game.sound=!game.sound;game.save();pop();refresh();notify(game.sound?'Sound on':'Sound off')}
+  $('sound').onclick=()=>{game.sound=!game.sound;game.save();pop();refresh();notify(game.sound?'Sticker sounds on':'Sticker sounds off')}
+  $('music').onclick=showMusic
+  $('maker').onclick=()=>make()
+  $('layers').onclick=layers
   $('undo').onclick=()=>step(true)
   $('redo').onclick=()=>step(false)
   $('roomChoice').onclick=chooseRoom
@@ -456,7 +495,7 @@ function setup(){
     const b=dialog.getBoundingClientRect()
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()
   }}
-  dialog.addEventListener('close',()=>{content.replaceChildren();draw()})
+  dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.className='';content.replaceChildren();draw()})
   new ResizeObserver(resize).observe(work)
   resize()
 }
@@ -468,6 +507,7 @@ function close(){dialog.close()}
 function show(title,body=''){
   cancel()
   selected=null;draw()
+  dialog.className=''
   $('title').textContent=title
   content.innerHTML=body
   if(!dialog.open)dialog.showModal()
@@ -489,6 +529,103 @@ function showPicture(state,width=500){
   img.src=picture(state,width).toDataURL('image/png')
   content.append(img)
   return img
+}
+function updateMusic(){
+  const {pick,volume}=music.prefs
+  const playing=!!pick&&!music.warning
+  $('music').setAttribute('aria-pressed',playing)
+  if(!$('songs'))return
+  for(const song of $('songs').children){
+    const chosen=playing&&pick===song.dataset.track
+    song.setAttribute('aria-pressed',chosen)
+    song.lastElementChild.innerHTML=icon(chosen?'pause':'play')
+  }
+  $('musicLevel').value=Math.round(volume*100)
+  $('musicValue').textContent=$('musicLevel').value+'%'
+  $('musicStatus').textContent=music.warning|| (music.loading?'Loading music…':
+    !playing?'Tap a song to play.':!volume?'Turn up the music volume to listen.':'Tap the song again to turn it off.')
+}
+function showMusic(){
+  show('Music','<div id="songs"></div><label class="music-control" for="musicLevel">Music volume <output id="musicValue"></output></label>'+
+    '<input type="range" aria-label="Music volume" min="0" max="100" id="musicLevel">'+
+    '<p id="musicStatus" role="status"></p>')
+  for(const {name,id,key,mood} of tracks){
+    const play=button(name,stickerImage(key)+'<span>'+name+'<small>'+mood+'</small></span><i></i>',
+      ()=>music.select(music.prefs.pick===id&&!music.warning?'':id),'song')
+    play.dataset.track=id
+    $('songs').append(play)
+  }
+  $('musicLevel').oninput=e=>music.volume(Number(e.target.value)/100)
+  actions(['Done',close,true])
+  updateMusic()
+}
+function make(original){
+  if(game.challenge)return
+  if(!original&&game.state.items.length>=capacity){notify('Your room is full. Take a sticker out first.');return}
+  show('Furniture maker')
+  dialog.className='maker'
+  openMaker({content,game,original,button,pop,done:design=>{
+    if(original){
+      const {x,y,scale,plane}=original
+      const updated=place({...design,scale,...(plane==null?{}:{plane})},x,y)
+      change(s=>s.items.splice(s.items.indexOf(original),1,updated),updated)
+      const pt=screenPoint(updated)
+      spark(pt.x,pt.y)
+    }else{
+      const pos=startPosition(design.key)
+      addItem(place({...pos,...design},pos.x,pos.y))
+    }
+    game.remember(design)
+    close()
+  }})
+}
+function layers(){
+  if(game.challenge)return
+  const chosen=selected
+  show('Layers','<p>Front is at the top. Use the arrows to move a sticker, or tap its picture to pick it up.</p><div class="layer-list"></div>')
+  dialog.className='layers'
+  const list=content.lastElementChild
+  const rows=new Map()
+  function sync(){
+    const items=orderedForKeys()
+    for(const [i,item] of items.entries()){
+      const row=rows.get(item)
+      row.children[1].disabled=i===0
+      row.children[2].disabled=i===items.length-1
+      if(row!==list.children[i])list.insertBefore(row,list.children[i]||null)
+    }
+  }
+  for(const item of orderedForKeys()){
+    const row=document.createElement('div'),name=catalog[item.key].name
+    row.className='layer'
+    rows.set(item,row)
+    const choose=button('Select '+name,'',()=>{
+      close();selected=item
+      const pt=screenPoint(item),b=work.getBoundingClientRect()
+      if(pt.x<b.left||pt.x>b.right||pt.y<b.top||pt.y>b.bottom)zoom(1)
+      draw()
+    },'layer-choice')
+    const thumb=document.createElement('canvas')
+    thumb.width=120;thumb.height=88
+    sample(thumb,item)
+    choose.append(thumb,name)
+    row.append(choose)
+    if(item===chosen)row.classList.add('moving')
+    for(const [dir,label] of [['up','forward'],['down','backward']]){
+      const moveOne=button('Move '+name+' '+label,icon(dir),()=>{
+        change(s=>restack(s.items,item,dir))
+        list.querySelector('.moving')?.classList.remove('moving')
+        row.classList.add('moving')
+        sync()
+        row.scrollIntoView({block:'nearest'})
+      },'step')
+      row.append(moveOne)
+    }
+    list.append(row)
+  }
+  sync()
+  if(chosen)rows.get(chosen)?.scrollIntoView({block:'nearest'})
+  actions(['Done',close,true])
 }
 function chooseRoom(){
   show('Choose a room','<div class="room-grid"></div><p>Each room saves in this browser.</p>')
@@ -538,7 +675,10 @@ function help(){
   show('How to play',
     '<div class="how">'+stickerImage('sofa')+'<p>Pick a colorful tab. Drag a sticker into your room or tap once to add it.</p></div>'+
     '<div class="how">'+stickerImage('cat')+'<p>Swipe across the furniture or slide the pink dot to find couches, beds, cat beds and playroom toys. Try adding a cat bed and then a kitten!</p></div>'+
-    '<div class="how">'+stickerImage('window')+'<p>Drag to move. Tap a sticker in the room to resize, flip, lift, copy or remove it.</p></div>'+
+    '<div class="how">'+icon('turn')+'<p>Tap furniture and press Turn four times to see every side. You can also make it bigger, smaller, flip it, copy it or take it out.</p></div>'+
+    '<div class="how">'+icon('layers')+'<p>Does a table look like it’s on the couch? Tap the table and choose Back. Use Front to bring it up, or open Layers to find a hidden sticker.</p></div>'+
+    '<div class="how">'+icon('brush')+'<p>Tap Make to design furniture, or tap a piece and press Paint. Pick colors, add a pattern and tap on stamps. Find your creations under Saved.</p></div>'+
+    '<div class="how">'+icon('music')+'<p>Tap the notes to choose a song. Tap the same song to stop it. The speaker turns sticker sounds on and off.</p></div>'+
     '<div class="how">'+icon('palette')+'<p>Paint the walls and floor. Tap the room name to visit another room.</p></div>'+
     '<div class="how">'+icon('fit')+'<p>Pinch or use + for a closer look. Drag an empty spot to look around. Tap the corners to zoom back out.</p></div>'+
     '<div class="how">'+icon('guide')+'<p>Open the little book to play a picture puzzle. Tap a sticker for help placing it.</p></div>'+

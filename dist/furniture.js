@@ -65,14 +65,20 @@ const cushions={
   catcave:[.154,.19,.45], bowbed:[.008,-.086,.61], fishbed:[-.045,.015,.57],
   mushroom:[.095,.2,.44], bananabed:[.095,.032,.51], moonbed:[.11,.075,.53]
 }
+// Only open cushions remain visible from behind.
+const farCushions={
+  moonbed:[-.13,-.04,.49],bananabed:[-.1,-.04,.47],bowbed:[0,-.21,.52],fishbed:[0,-.125,.52]
+}
 const kittens=['snow','tabby','calico']
 export function nestKitten(kitten,items,measure,automatic=false){
   if(!kittens.includes(kitten.key))return kitten
   for(let i=items.length-1;i>=0;i--){
-    const bed=items[i], seat=cushions[bed.key]
+    const bed=items[i], seat=(bed.rear?farCushions:cushions)[bed.key]
     if(!seat)continue
     const {w,h}=measure(bed)
-    const x=bed.x+seat[0]*w*(bed.flip?-1:1),y=bed.y+seat[1]*h
+    const a=(bed.tilt||0)*Math.PI/180
+    const dx=seat[0]*w*(bed.flip?-1:1),dy=seat[1]*h
+    const x=bed.x+dx*Math.cos(a)-dy*Math.sin(a),y=bed.y+dx*Math.sin(a)+dy*Math.cos(a)
     if(!automatic && Math.hypot(kitten.x-x,kitten.y-y)>w*.34)continue
     if(items.some(it=>it!==kitten && kittens.includes(it.key) && Math.hypot(it.x-x,it.y-y)<w*.35))continue
     return {...kitten,x:Math.round(x),y:Math.round(y),scale:Math.max(.45,Math.min(1.85,w*seat[2]/85))}

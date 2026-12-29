@@ -255,3 +255,218 @@ dialog p{font-weight:750;font-size:16px;line-height:1.45}
  #bookHead:has(#pager:not([hidden])) h2{padding:0 0 .75em}
  .slider{height:24px}
 }
+
+/* Main controls and the two rows of editing tools. */
+#floating canvas{display:block;width:100%;height:auto}
+#music[aria-pressed=true]{background:#e8d6ff;box-shadow:inset 0 3px #fff7,inset 0 -4px #d5baef,var(--shadow)}
+#music[aria-pressed=true] svg{animation:music .8s ease-in-out infinite alternate}
+@keyframes music{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.labeled{flex-direction:column;gap:0;justify-content:center;font-size:clamp(12px,calc(var(--size)*.256),16px);font-weight:560;line-height:1.08;border-radius:36%;padding-bottom:2px}
+.labeled svg{width:calc(var(--size)*.44);height:calc(var(--size)*.44);stroke-width:2}
+#maker{background:#ffdbde;box-shadow:inset 0 3px #fff6,inset 0 -4px #ffbabc,var(--shadow)}
+#layers:enabled{background:#d8f1fc;box-shadow:inset 0 3px #fffa,inset 0 -4px #b5dbf6,var(--shadow)}
+.puzzle #maker,.puzzle #layers{display:none}
+#edit{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:min(300px,100% - 7px);border-radius:21px;padding:5px}
+#edit button{width:100%;height:37px;font-size:16px;border-radius:15px}
+#edit .caption{height:48px;font-size:14px;gap:3px;flex-direction:column}
+#edit .caption svg{width:22px;height:22px}
+#edit [data-tool=check]{background:#d5edb7}
+#edit [data-tool=brush]{background:#ffdfdf}
+#edit button:enabled:is(:hover,:active){background:#ffdeb9}
+@media(max-width:950px){
+ .controls{gap:6px}
+}
+@media(max-width:820px) and (min-aspect-ratio:1/1),(max-width:500px){
+ #save{width:var(--size);padding:0}
+ #save span:last-child{display:none}
+}
+@media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:506px){
+ .tools{gap:clamp(6px,2.35vw,25px)}
+ .labeled{font-size:clamp(11px,2.86vw,14px);width:calc(var(--size)*1.21);border-radius:15px}
+ .labeled svg{height:calc(var(--size)*.48);width:calc(var(--size)*.48)}
+}
+@media(max-width:365px){
+ .tools{gap:5px}
+ .tools .divider{display:none}
+ .controls{gap:4px}
+ h1 img{width:42vw}
+}
+@media(min-aspect-ratio:1/1) and (max-height:730px){
+ .tools{gap:9px;top:43%}
+ .tools .divider{display:none}
+}
+@media(min-aspect-ratio:1/1) and (max-height:540px){
+ .tools{top:0;transform:none;gap:8px}
+ .labeled{font-size:11px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:410px){
+ #play{padding-left:84px}
+ .tools{display:grid;grid-template-columns:repeat(2,36px);row-gap:10px;column-gap:6px}
+ .tools #clear{grid-column:1 / span 2;justify-self:center}
+ .tools .labeled{width:39px;font-size:10.5px}
+}
+@media(max-height:530px),(max-width:359px){
+ #edit{padding:3px;border-radius:17px;gap:1px}
+ #edit .caption{height:37px;font-size:12.5px;gap:1px}
+ #edit .caption svg{width:18px;height:18px}
+ #edit button{height:31px;font-size:14px;border-radius:12px}
+}
+
+/* Music box */
+#songs{display:grid;gap:10px}
+.song{width:100%;border:2px solid #e0b996;border-radius:19px;background:#fff2d9;padding:10px 13px 10px 9px;gap:14px;text-align:left;font-size:21px}
+.song:nth-child(2){background:#f2e7ff}
+.song span{flex:1}
+.song small{display:block;font:750 14px/1.3 Nunito,sans-serif;color:#885742;margin-top:3px}
+.song img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 3px 0 #9f573036)}
+.song i{background:#fff9ee;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;border:2px solid #c38760}
+.song i svg{width:24px;height:24px}
+.song[aria-pressed=true]{border-color:#ba6f53;box-shadow:0 0 0 2px #ffbe92}
+.music-control{display:flex;justify-content:space-between;font:530 18px Fredoka,sans-serif;margin-top:18px}
+dialog input[type=range]{cursor:pointer;touch-action:none;accent-color:#ec796e;height:36px}
+#musicLevel{width:100%;margin:0}
+#musicStatus{font-size:15px}
+dialog.layers{width:min(458px,96vw);padding:23px 18px 17px}
+.layers #title{margin-bottom:11px}
+.layers p{font-size:15px;margin:0 5px}
+.layer-list{display:grid;gap:6px;margin-top:14px;max-height:clamp(125px,53dvh,535px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.layer{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 3px;border-radius:16px;border:1.8px solid #efcfab;background:#fff2d9}
+.layer.moving{background:#ffddd2;border-color:#df866d}
+.layer-choice{flex:1;text-align:left;justify-content:flex-start;gap:9px;font-size:17px;min-height:47px}
+.layer-choice canvas{width:56px;flex:none}
+.step{border:1.8px solid #ca9673;box-shadow:0 2px #c99369;background:#fffcf4;width:38px;height:38px;border-radius:14px}
+.step svg{stroke-width:3.1;width:23px}
+.step:disabled{opacity:.3;box-shadow:none}
+.layers .actions{margin-top:13px}
+@media(max-width:380px){
+ .song{gap:9px;font-size:19px}
+ .song img{width:54px;height:54px}
+ .layer-choice{font-size:15px;gap:4px}
+ .layer-choice canvas{width:45px}
+}
+
+/* The furniture maker is a second, smaller sticker book. */
+dialog.maker{
+ --stage:clamp(153px,27dvh,236px);--page:clamp(208px,28dvh,252px);
+ width:min(490px,96vw);max-width:min(96vw,100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px);padding:21px 18px 16px;max-height:96dvh;
+}
+.maker #title{margin:0 38px 13px;font-size:clamp(23px,6vw,29px)}
+.design-undo{position:absolute;top:12px;left:12px;background:#dfeff7;border:0;width:38px;height:38px;box-shadow:none;font-size:16px}
+.design-undo:disabled{opacity:.54;box-shadow:none;background:#f6e2d0}
+.maker-stage{height:var(--stage);position:relative;background:radial-gradient(#fff9 1.7px,transparent 1.85px) center/19px 19px,linear-gradient(#dfd7ff,#f3ddf3 72%,#ffebdc);border:2px solid #c7a0b2;border-radius:22px;isolation:isolate;overflow:hidden}
+.maker-stage::before{content:'';position:absolute;bottom:14%;left:19%;width:62%;height:17%;border-radius:50%;background:#b27a9866;filter:blur(4px);z-index:-1}
+.maker-stage::after{content:'✦';font-size:22px;color:#fff;border:none;text-shadow:0 2px #efa15c,-10px 19px 0 #fff,11px 24px 0 #ffea94;top:6%;right:8%;position:absolute;z-index:-1}
+.maker-view{position:absolute;inset:6px 52px 26px;display:flex;align-items:center;justify-content:center}
+.model{width:100%;height:100%;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 4px 0 #fff9) drop-shadow(0 3px 5px #926c5940)}
+.maker-name{position:absolute;bottom:3px;left:0;right:0;line-height:1.25;font-size:15px;color:#734360;font-weight:850;pointer-events:none}
+.maker-tip{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);border-radius:14px;background:#744060ed;padding:4px 10px;white-space:nowrap;color:white;font-size:14px;pointer-events:none;z-index:2}
+.stage-button{position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;gap:3px;background:#fffaf0;border:1.8px solid #b78375;border-radius:17px;box-shadow:0 3px #af7790;width:48px;height:58px;font-size:14px}
+.stage-button svg{width:26px;height:26px}
+.maker-turn{left:8px}
+.maker-mix{right:8px}
+.maker-tabs{display:flex;border-bottom:2px solid #d8a77d;gap:3px;justify-content:space-evenly;margin:14px 0 11px}
+.maker-tabs button{flex:1;padding:0 3px;height:39px;font-size:clamp(14px,3.87vw,17px);border:1.7px solid #ecc89e;border-bottom:0;border-radius:15px 15px 0 0;background:#ffedce}
+.maker-tabs button[aria-pressed=true]{background:#ffa99e;border-color:#c87858;box-shadow:0 -3px #c87858,inset 0 3px #ffcfc5;color:#60311e}
+.maker-page{height:var(--page);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.maker-page button{font-size:16px}
+.maker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;flex:1;min-height:0}
+.maker-grid button:not(.swatch){min-height:0;background:#fff2dc;border-radius:14px;position:relative;border:2px solid #edd0ab;flex-direction:column}
+.maker-grid button[aria-pressed=true]:not(.swatch),.maker-page button[aria-pressed=true]:not(.swatch){border-color:#d46f59;background:#ffdfcd;box-shadow:inset 0 0 0 1px #de866b}
+.shapes canvas,.stamps canvas,.saved canvas{position:absolute;width:91%;height:91%;object-fit:contain}
+.family,.tilt,.dye-list,.quick-colors,.stamp-sizes,.color-more{display:flex;align-items:center;justify-content:center;gap:7px}
+.family select,.family button,.dye-list button,.tilt button,.stamp-sizes button,.color-more button{border-radius:16px;background:#fff1db;border:1.8px solid #e2b98e;height:38px;padding:0 12px}
+.family select{appearance:auto;-webkit-appearance:auto;cursor:pointer;text-align:center;color:inherit;width:59%;font:520 17px Fredoka,sans-serif}
+.family button{padding:0;width:40px;background:#ffdcd4;border-color:#e79e88}
+.family button:first-child svg{transform:rotate(90deg)}
+.family button:last-child svg{transform:rotate(-90deg)}
+.tilt{height:35px;padding:0 3%;font-size:15px;gap:10px;flex:none}
+.tilt input{min-width:0;flex:1;margin:0}
+.tilt button{padding:0;width:64px;background:#f3eafa;height:33px;font-size:15px;border-color:#d4b9d3}
+.dye-list button,.stamp-sizes button{flex:1;padding:0;gap:6px}
+.dye-list i{width:17px;height:17px;flex:none;border-radius:50%;border:1.5px solid #88503799}
+.colors{grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;gap:6px;margin:1px 4px}
+.swatch{display:inline-flex;align-items:center;justify-content:center;width:min(100%,44px);height:auto;aspect-ratio:1;border-radius:50%;border:1.8px solid #79493280;box-shadow:inset 0 3px #fff5,inset 0 -3px #7835141a;position:relative}
+.swatch[aria-pressed=true]{outline:2.5px solid #884233;outline-offset:2px}
+.rainbow{background:conic-gradient(#fb849d,#ffb380,#ffef6d,#93d981,#6ed3fd,#cf99f9,#fb849d)}
+.rainbow input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.rainbow:focus-within{outline:3px solid #1d84ae}
+.rainbow svg{width:72%;height:72%;background:#fff6e9cc;border-radius:50%}
+.color-more{gap:12px}
+.color-more button,.color-more .rainbow{width:43%;font:520 16px Fredoka,sans-serif;height:38px;border-radius:17px}
+.color-more .rainbow{gap:6px;background:linear-gradient(115deg,#ffc3c6,#fff1a7,#c3f6df,#d7c7ff)}
+.color-more svg{width:20px}
+.patterns button:not(.swatch){font-size:14px;gap:3px;padding:5px 4px 4px}
+.patterns canvas{width:100%;flex:1;min-height:0;border-radius:9px;object-fit:cover}
+.quick-colors{height:42px;gap:clamp(5px,2vw,11px);flex:none;padding:0 2px}
+.quick-colors .swatch{width:min(38px,9vw);flex-shrink:1}
+.stamp-sizes button{height:35px;font-size:15px}
+.stamp-sizes button:disabled{opacity:.45}
+.stamp-sizes .undo-stamp{max-width:46px}
+.maker-page[data-tab=Saved]{justify-content:center;align-items:center}
+.maker-page[data-tab=Saved] p{font-size:15px}
+.maker-grid.saved{width:100%;grid-auto-rows:70px;grid-template-rows:none;overflow-y:auto;overscroll-behavior:contain;align-content:start}
+.maker .actions{margin:15px auto 5px}
+.maker #content .actions .pill{font-size:17px;padding:0 1.12em}
+@media(max-width:400px), (max-height:700px){
+ dialog.maker{padding:17px 12px 11px}
+ .maker #title{margin-bottom:13px}
+ .maker-tabs{gap:2px;margin:10px 0 9px}
+ .maker-tabs button{padding:0 2px;height:36px}
+ .maker-page{gap:5px}
+ .maker-page button{font-size:15px}
+ .maker .actions{margin-top:11px}
+ .maker-grid{gap:5px}
+ .colors{gap:6px}
+ .family select{font-size:16px}
+ .maker .stage-button{width:42px;height:52px;font-size:13px}
+ .maker-view{left:45px;right:45px}
+ .maker .stage-button svg{width:22px;height:22px}
+ .maker .maker-turn{left:5px}
+ .maker .maker-mix{right:5px}
+}
+@media(max-height:600px) and (orientation:portrait),(max-width:350px){
+ dialog.maker{--page:184px;--stage:145px}
+ .maker #title{font-size:20px}
+ .maker .design-undo,.maker #close{width:32px;height:32px}
+ .maker .maker-tabs button{font-size:13px;height:33px}
+ .maker-page button,.maker .maker-name{font-size:14px}
+ .maker .dye-list button,.maker .family button,.maker .family select{height:33px}
+ .maker #content .actions .pill{font-size:15px;height:38px}
+ .maker .quick-colors{height:32px}
+ .maker .swatch{max-width:31px}
+ .maker .color-more .rainbow{max-width:none}
+ .maker .tilt{height:29px}
+ .maker .tilt button{height:28px}
+}
+@media(orientation:landscape) and (max-height:615px){
+ dialog.maker{width:min(96vw,845px);padding:13px;--page:clamp(176px,96dvh - 168px,258px)}
+ .maker #title{font-size:22px;margin-bottom:9px}
+ .maker #content{display:grid;grid-template-columns:43% 1fr;gap:9px 12px}
+ .maker-stage{grid-row:1/3;height:auto}
+ .maker-tabs{margin:0}
+ .maker-tabs button{height:33px;font-size:14px}
+ .maker .actions{grid-column:1/3;margin:0 auto 4px}
+ .maker #content .actions .pill{height:36px;font-size:16px}
+ .maker .quick-colors .swatch,.maker .colors .swatch{width:min(100%,34px)}
+ .maker .family button,.maker .family select,.maker .dye-list button{height:32px}
+ .maker .design-undo,.maker #close{width:32px;height:32px;top:7px}
+ .maker .tilt{height:30px}
+ .maker .quick-colors{height:36px}
+}
+@media(orientation:landscape) and (max-height:380px){
+ dialog.maker{--page:clamp(151px,96dvh - 152px,207px);padding:11px}
+ .maker #title{font-size:19px}
+ .maker #content{gap:6px 10px}
+ .maker .quick-colors .swatch,.maker .colors .swatch{width:min(100%,29px)}
+ .maker .family select{width:62%;font-size:15px}
+ .maker .stage-button{width:36px;height:46px;font-size:12px}
+ .maker .maker-view{left:36px;right:36px}
+ .maker .quick-colors{height:28px}
+ .maker .stamp-sizes button,.maker .color-more .rainbow,.maker .color-more button{height:30px;font-size:14px}
+ .maker .dye-list button{height:29px}
+ .maker .tilt,.maker .tilt button{height:27px}
+ .maker .colors{gap:4px}
+}
+@media(hover:hover){
+ .maker-page button:not(:disabled):hover,.stage-button:hover,.song:hover,.step:enabled:hover,.layer-choice:hover,.maker-tabs button:hover{filter:brightness(.97)}
+}
