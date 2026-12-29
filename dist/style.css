@@ -21,7 +21,7 @@ svg{width:1.4em;height:1.4em;flex:none}
 .round:disabled{background:#fffaf0cd;box-shadow:inset 0 -3px 0 #f2dec6,0 3px #b5947c9c;border-color:#b89c84cc;color:#b59d8e}
 @media(hover:hover){
  .pill:hover,.round:hover:enabled,.room-card:hover{transform:translateY(-3px);filter:brightness(1.025)}
- .sticker:hover img{transform:translateY(-5%) rotate(-5deg) scale(1.09)}
+ .sticker:hover :is(img,canvas){transform:translateY(-5%) rotate(-5deg) scale(1.09)}
  .bubble button:enabled:hover{background:#ffe3c6}
  .tab:hover{transform:translateX(4px)}
 }
@@ -73,9 +73,9 @@ main{min-height:0;flex:1;display:flex;align-items:center;gap:1.8vw}
 .flourish:last-child{transform:scaleX(-1) rotate(8deg)}
 #stickers{display:grid;position:relative;z-index:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));min-height:0;flex:1;width:100%;align-items:center;justify-items:center;touch-action:none}
 .sticker{width:100%;height:100%;position:relative;touch-action:none;cursor:grab;border-radius:22%;min-height:0}
-.sticker img{position:absolute;width:86%;height:84%;object-fit:contain;transition:transform .16s;filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white) drop-shadow(0 -2px white) drop-shadow(0 3px 2px #88472350)}
-.sticker:active img{transform:scale(.92)}
-.sticker:disabled img{opacity:.3}
+.sticker :is(img,canvas){position:absolute;width:86%;height:84%;object-fit:contain;transition:transform .16s;filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white) drop-shadow(0 -2px white) drop-shadow(0 3px 2px #88472350);pointer-events:none}
+.sticker:active :is(img,canvas){transform:scale(.92)}
+.sticker:disabled :is(img,canvas){opacity:.3}
 .sticker .tick{position:absolute;background:#b0e591;border:2px solid #639451;color:#36602e;border-radius:50%;display:grid;place-items:center;width:30px;height:30px}
 .tick svg{width:20px}
 #floating{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 8px 6px #a15b3244)}
@@ -190,7 +190,7 @@ dialog p{font-weight:750;font-size:16px;line-height:1.45}
  #puzzleActions{margin:3px 0 7px}
  #edit{padding:2px}
  #edit button{width:min(11.8vw,44px);height:min(11.8vw,44px)}
- .sticker img{width:88%;height:89%}
+ .sticker :is(img,canvas){width:88%;height:89%}
 }
 @media(max-width:380px),(max-height:680px) and (orientation:portrait){
  :root{--size:36px}
@@ -499,7 +499,10 @@ dialog.maker{
 #stickers:has(> p){display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:3%}
 #stickers>p{text-align:center;max-width:18em;font-size:16px}
 #stickers:has(> p) .draw-tile{width:78%;height:46%;max-height:160px}
-.album .sticker img{width:79%;height:79%}
+.album .sticker :is(img,canvas){width:79%;height:79%}
+@container (max-width:260px){
+ .album:has(#pageSlider[aria-label="Shop stickers page"]) h2:has(+ #pager:not([hidden])) #category:after{content:'Bought'}
+}
 .remove-preview img{display:block;object-fit:contain;max-width:90%;width:190px;height:146px;margin:0 auto 12px;filter:drop-shadow(0 2px 3px #7d423966)}
 .layer-choice{overflow-wrap:anywhere;min-width:0}
 @media(min-aspect-ratio:1/1) and (max-height:780px){
@@ -635,6 +638,7 @@ dialog.sketchpad{
  #content .drawing-actions .pill{padding:0 .63em;font-size:16px;height:37px}
  .drawing-actions .edge{font-size:14px}
 }
+
 @media(orientation:landscape) and (min-width:695px),(orientation:landscape) and (max-height:620px){
  dialog.sketchpad{width:min(1160px,97vw,156dvh + 34px);max-height:96dvh}
  .sketchpad #content{flex-direction:row;align-items:stretch;gap:20px}
@@ -691,4 +695,91 @@ dialog.sketchpad{
  #content .drawing-actions .pill svg{display:none}
  .stroke-width{font-size:0;gap:0}
  .art-name{width:48%}
+}
+
+/* The wallet and shop use the same paper and candy colors as the sticker book. */
+.header-room,.economy-bar{display:flex;align-items:center;gap:clamp(5px,.8vw,12px)}
+.economy-bar .pill{font-size:clamp(16px,1.55vw,22px);padding:0 .75em;gap:.34em;white-space:nowrap}
+#tasks{background:#dfecfb;box-shadow:inset 0 3px #fff9,inset 0 -4px #c3d9f3,var(--shadow)}
+#tasks svg{width:1.2em;height:1.2em}
+#shop{background:#ffe9a9;box-shadow:inset 0 3px #fff9,inset 0 -4px #f2ca77,var(--shadow)}
+.coin-balance,.economy-amount{display:inline-flex;align-items:center;justify-content:center;gap:.33em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.coin-balance{background:#fff8df;border:1px solid #d9aa5a;border-radius:99px;padding:.22em .38em;font-size:.78em;line-height:1}
+.coin-icon{display:inline-grid;place-items:center;flex:none;width:1.24em;height:1.24em;border-radius:50%;background:#ffda64;color:#804618;border:1px solid #ad712b;box-shadow:inset 0 0 0 1px #fff2b0,inset 0 -2px #eba552}
+.coin-icon::after{content:'★';font-size:.74em;line-height:1}
+.economy-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+dialog.economy-dialog{width:min(660px,96vw);max-height:calc(100dvh - 24px);scrollbar-color:#cf9d72 #fff3dc}
+.economy-dialog h2{margin-bottom:15px}
+dialog.economy-confirm{width:min(425px,94vw)}
+.economy-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#fff0cb;border:1.5px solid #e8c593;border-radius:15px;padding:8px 12px}
+.economy-summary p{font-size:clamp(14px,3.1vw,17px)}
+.economy-summary .economy-amount{font:580 17px Fredoka,sans-serif;color:#754a22;font-variant-numeric:tabular-nums}
+.economy-status{margin:9px 0;padding:6px 10px;border-radius:11px;background:#eaf1ce;color:#4b582b}
+.economy-status.economy-error{background:#ffe0d9;color:#803d2b}
+.economy-status:empty{margin:0;padding:0}
+.economy-link{font:800 14px Nunito,sans-serif;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 4px}
+.economy-dialog button:disabled:is(:hover,:active){transform:none;filter:none}
+.economy-dialog button[aria-busy=true]{opacity:.65;cursor:progress}
+
+.task-difficulties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.task-difficulty{min-height:44px;border-radius:13px;border:1.5px solid #dec0a0;background:#fff3df;font-size:17px}
+.task-difficulty[aria-pressed=true]{border-color:#b5754c;box-shadow:inset 0 -3px #efbd82;background:#ffe1aa}
+.task-list{display:grid;gap:8px}
+.task-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1.5px solid #e6cbaa;background:#fff6e4;border-radius:15px}
+.task-card h3,.shop-card h3{font-size:clamp(16px,3.8vw,19px);margin:0;overflow-wrap:anywhere}
+.task-daily{display:inline-block;margin-left:.3em;border-radius:7px;background:#e8dcf4;color:#5c4073;padding:.20em .44em;font:800 12px Nunito,sans-serif;vertical-align:.13em}
+.task-card p{font-size:14px;margin:3px 0 5px}
+.task-progress{display:flex;align-items:center;gap:8px;color:#815338;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.task-progress progress{width:min(155px,100%);min-width:0;height:8px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:#ecd6b6;color:#80a956}
+.task-progress progress::-webkit-progress-bar{background:#ecd6b6}
+.task-progress progress::-webkit-progress-value{background:#80a956;border-radius:99px}
+.task-progress progress::-moz-progress-bar{background:#80a956;border-radius:99px}
+.task-reward{display:grid;gap:3px;justify-items:center;min-width:76px}
+.task-reward .economy-amount{font:600 16px Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+#content .task-claim{height:40px;font-size:15px;padding:0 .76em;background:#e4edc1;box-shadow:inset 0 2px #fff8,inset 0 -3px #cbd88d,0 2px #aa885b}
+#content .task-claim:disabled{background:#f9eddb;border-color:#dcc2a6;color:#79563e;box-shadow:none}
+
+.shop-actions{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;margin:12px 0}
+#content .shop-refresh{background:#fff1c3;font-size:16px}
+#content .shop-refresh:disabled,#content .shop-buy:disabled{background:#f6ead8;border-color:#d9bea2;color:#734d35;box-shadow:none}
+.shop-actions p{font-size:14px}
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shop-card{display:grid;align-content:center;justify-items:center;grid-template-rows:auto minmax(2.25em,auto) auto;gap:5px;min-width:0;text-align:center;border:1.5px solid #e2bda1;border-radius:17px;background:#fff4e2;padding:7px 5px 10px}
+.shop-art{display:grid;place-items:center;width:100%;height:clamp(74px,12dvh,113px);border-radius:12px;background:radial-gradient(ellipse at center,#fffefa,#f8e9d5)}
+.shop-art :is(canvas,img){display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
+.shop-card h3{align-self:center;padding:0 2px}
+#content .shop-buy,.shop-owned{height:42px;font-size:16px;padding:0 .64em}
+#content .shop-buy{gap:.52em;background:#ffe39d;box-shadow:inset 0 3px #fff8,inset 0 -4px #eec16c,0 3px #b58054}
+.shop-buy .economy-amount{gap:.24em;font-size:.90em}
+.shop-owned{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #a4bc79;border-radius:99px;background:#e4edcb;color:#4d602e;font-family:Fredoka,sans-serif}
+
+@media(max-width:1050px) and (min-aspect-ratio:1/1){
+ header{grid-template-columns:minmax(0,1fr) auto auto;gap:9px}
+ h1 img{width:clamp(126px,18.4vw,205px);max-width:100%}
+ .economy-bar .pill{padding:0 .58em}
+}
+@media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:506px){
+ header{grid-template-columns:1fr auto;gap:0}
+ .header-room{position:absolute;top:calc(100% + 3px);left:0;z-index:4;gap:5px}
+ #roomChoice{position:static;padding:0 .56em;gap:.24em}
+ .economy-bar .pill{padding:0 .6em}
+}
+@media(max-width:530px) and (orientation:portrait),(max-width:530px) and (min-height:506px){
+ #zoom{top:calc(var(--size) + 7px)}
+ #tabs{width:98%;left:1%;gap:clamp(2px,.65vw,4px)}
+ .my-tab{padding-inline:0}
+ .my-tab span{font-size:clamp(10px,2.8vw,13px)}
+}
+@media(max-width:410px){
+ .economy-bar .pill{font-size:15px;padding:0 .45em;gap:.24em}
+ #tasks [data-i]{display:none}
+ .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media(max-width:350px){
+ .header-room,.economy-bar{gap:4px}
+ #roomChoice{padding:0 .38em;font-size:14px}
+ .economy-bar .pill{font-size:14px}
+ .coin-balance{padding:.18em .30em}
+ .task-card{padding:8px;gap:6px}
 }

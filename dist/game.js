@@ -55,8 +55,11 @@ export class Game {
     if(!validTemplate(item))return
     const saved=template(item)
     const id=JSON.stringify(saved)
-    this.designs=[saved,...this.designs.filter(other=>JSON.stringify(other)!==id)].slice(0,maxDesigns)
+    const others=this.designs.filter(other=>JSON.stringify(other)!==id)
+    const isNew=others.length===this.designs.length
+    this.designs=[saved,...others].slice(0,maxDesigns)
     this.save()
+    return isNew
   }
   edit(fn){
     const pg=this.page

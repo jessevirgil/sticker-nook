@@ -27,6 +27,7 @@ const paths={
   redo:'<path stroke-width="2.9" d="m17 4 8 7-8 7m7-7H14Q3 11 3 23"/>',
   bin:'<path d="M5 8h18l-1.5 15q-.5 2-3 2h-9q-2.5 0-3-2Z" fill="#ffc5b7"/><path d="M3 7h22M10 6l1-3h6l1 3m-7 6 .5 8m5.5-8-.5 8"/>',
   palette:'<path fill="#ffdc9d" d="M14 26a12 12 0 1 1 12-13c0 9-11 0-8 8q2 5-4 5Z"/><g stroke="none"><circle cx="8" cy="17" r="2.5" fill="#fa8c92"/><circle cx="9" cy="10" r="2.5" fill="#f7923b"/><circle cx="15" cy="7" r="2.5" fill="#86b459"/><circle cx="21" cy="11" r="2.5" fill="#65b0e4"/></g>',
+  shop:'<path fill="#ffe8a7" d="M5 10h18v14H5Z"/><path fill="#f5b3aa" d="m4 5-2 6q1 5 6 2 3 3 6 0 3 3 6 0 5 3 6-2l-2-6Z"/><path d="M8 13l1-8m5 8V5m6 8-1-8M11 24v-6h6v6" stroke-width="1.65"/>',
   guide:'<path fill="#e1cdfa" d="M3 7q6-3 11 1 5-4 11-1v17q-6-3-11 0-5-3-11 0Z"/><path d="M14 8v15"/><path d="M6 11q2-1 5 .5M6 15q2-1 5 .5" stroke-width="1.6"/><path d="M17 6V3h5v10l-2.5-2-2.5 2Z" stroke-width="1.4" fill="#ffad71"/>',
   minus:'<path d="M6 14h16" stroke-width="3"/>',
   plus:'<path d="M6 14h16M14 6v16" stroke-width="3"/>',

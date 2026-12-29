@@ -9,14 +9,20 @@ import {openMaker} from './maker.js'
 import {makePlayer,tracks} from './music.js'
 import {drawings,isDrawing} from './sketches.js'
 import {openSketchpad} from './drawing.js'
+import {Economy,economyKey} from './economy.js'
+import {createEconomyPanel} from './economy-panel.js'
 
 const $=id=>document.getElementById(id)
 const app=$('app'), canvas=$('scene'), world=$('world'), work=$('workspace')
 const dialog=$('dialog'), content=$('content'), editor=$('edit'), tray=$('stickers')
 const game=new Game()
 const slider=$('pageSlider')
-const myTab=groups.length,perPage=11
-let shelf=0,albumPage=0
+const myTab=groups.length,shopTab=myTab+1,perPage=11
+const economy=new Economy()
+const market=createEconomyPanel({game:economy,modal:show,notify,preview:decorationPreview,
+  onPurchase:()=>{if(!game.challenge){category=shopTab;shopPage=Math.ceil(economy.collection.length/perPage)-1;fillBook()}}})
+const groupTasks=['furniture','decor','walls','kitchen','friends','play']
+let shelf=0,albumPage=0,shopPage=0
 let category=0, selected=null, drag=null, pinch=null, peek=false, noticeTimer, audio, storageWarning=false
 const view={width:0,height:0,zoom:1,x:0,y:0}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -35,6 +41,21 @@ function button(label,html,action,cls=''){
   return b
 }
 function stickerImage(key){return '<img draggable="false" alt="" src="'+urls[key]+'">'}
+function decorationPreview(offer){
+  const thumb=document.createElement('canvas')
+  thumb.width=200;thumb.height=150
+  thumb.setAttribute('aria-hidden','true')
+  loadSticker(offer.key).then(()=>sample(thumb,{key:offer.key,design:offer.design})).catch(()=>{
+    thumb.replaceWith(Object.assign(document.createElement('span'),{textContent:'Preview unavailable'}))
+  })
+  return thumb
+}
+function track(...events){
+  economy.record(events,game.index).then(()=>market.tick())
+}
+function stickerName(item){
+  return economy.decoration(item.decoration)?.name||catalog[item.key].name
+}
 function pop(low=false){
   if(!game.sound)return
   try{
@@ -146,6 +167,7 @@ function change(fn,selection=null,low=false){
   const changed=game.edit(fn)
   if(changed)pop(low)
   refresh()
+  return changed
 }
 function step(back){
   if(drag||!game.step(back))return
@@ -155,9 +177,10 @@ function step(back){
 function addItem(it) {
   if(game.state.items.length>=capacity){notify('Your room is full. Take a sticker out first.');return}
   change(state=>state.items.push(it),it)
+  track('placed',groupTasks[catalog[it.key].group])
   const {x,y}=screenPoint(it);spark(x,y)
 }
-function startPosition(key){
+function startPosition(key,offer){
   const kind=catalog[key].kind
   const spots=kind==='wall'?[[246,263],[714,248],[425,190],[615,206],[850,327],[142,331]]:
     kind==='rug'?[[522,569],[361,553],[644,549]]:[[525,555],[337,592],[674,560],[579,639],[472,443],[800,489],[210,483],[594,346],[495,572]]
@@ -165,7 +188,7 @@ function startPosition(key){
   let best,score=-Infinity
   const delta=game.state.items.length%4*6
   for(const [x,y] of spots){
-    const it=newSticker(key,x+delta,y+delta)
+    const it=newSticker(key,x+delta,y+delta,offer)
     const pt=screenPoint(it)
     const visible=pt.x>=b.left+10&&pt.x<=b.right-10&&pt.y>=b.top+10&&pt.y<=b.bottom-10
     const nearest=Math.min(146,...game.state.items.filter(i=>catalog[i.key].kind===kind).map(i=>Math.hypot(i.x-x,i.y-y)))
@@ -179,12 +202,14 @@ function startPosition(key){
 // orientation is under the player's control.
 const facesRight=new Set(['bed','sofa','shelf','chair','seat','drawers','desk','closet','piano','tv','bakery','hutch'])
 const facesLeft=new Set(['fridge','stove','sink','record'])
-function newSticker(key,x,y){
+function newSticker(key,x,y,offer){
   const side=catalog[key].facing
   const flip=x>500?(side==='right'||facesRight.has(key)):(side==='left'||facesLeft.has(key))
-  return place(piece([key,x,y,flip?-1:1]),x,y)
+  const item=piece([key,x,y,flip?-1:1])
+  if(offer)Object.assign(item,{design:clone(offer.design),decoration:offer.id})
+  return place(item,x,y)
 }
-function pick(key,pt){
+function pick(key,pt,offer){
   if(game.challenge){
     const goal=game.missing.find(it=>it.key===key)
     if(!goal)return
@@ -201,7 +226,7 @@ function pick(key,pt){
     const {x,y}=screenPoint(goal);spark(x,y)
     if(!game.missing.length)completed()
   }else {
-    const it=pt?newSticker(key,pt.x,pt.y):startPosition(key)
+    const it=pt?newSticker(key,pt.x,pt.y,offer):startPosition(key,offer)
     const placed=nestKitten(it,game.state.items,size,!pt)
     if(!pt && placed!==it)zoom(1)
     addItem(placed)
@@ -220,7 +245,7 @@ async function edit(tool){
     try{await loadRear(it.key)}catch{notify('Could not load the other side. Try again.');return}
     if(it!==selected||drag||dialog.open)return
   }
-  change(()=>{
+  const changed=change(()=>{
     if(tool==='flip') it.flip=!it.flip
     if(['front','back','up','down'].includes(tool)){
       if(!restack(state.items,it,tool))notify(tool==='front'||tool==='up'?'Already in front':'Already at the back')
@@ -234,48 +259,58 @@ async function edit(tool){
       Object.assign(it,place(it,it.x,it.y))
     }
   },it)
+  if(changed&&tool==='turn')track('turned')
+}
+function currentBookPage(){
+  if(category===myTab)return albumPage
+  if(category===shopTab)return shopPage
+  return shelf
 }
 function showPage(index){
-  const mine=category===myTab,at=mine?albumPage:shelf
-  if(drag||game.challenge||(!mine&&category!==0)){slider.value=at+1;return}
+  const at=currentBookPage()
+  if(drag||game.challenge||$('pager').hidden){slider.value=at+1;return}
   const count=Number(slider.max)
   const next=(index+count)%count
   if(next===at)return
-  if(mine)albumPage=next
+  if(category===myTab)albumPage=next
+  else if(category===shopTab)shopPage=next
   else shelf=next
   if(selected){selected=null;draw()}
   fillBook()
   pop(true)
   // Animate only the art. The grid and its buttons must stay immediately
   // available for taps and drags even while the page is changing.
-  if(!reduceMotion.matches)for(const image of tray.querySelectorAll('img')){
+  if(!reduceMotion.matches)for(const image of tray.querySelectorAll('img, canvas')){
     image.animate([{opacity:.55},{opacity:1}],{duration:115,easing:'ease-out'})
   }
 }
 function fillBook(){
-  const mine=category===myTab&&!game.challenge
-  const list=mine?drawings.list:[]
-  const count=mine?Math.max(1,Math.ceil(list.length/perPage)):furniturePages.length
+  const mine=category===myTab&&!game.challenge, bought=category===shopTab&&!game.challenge
+  const list=mine?drawings.list:(bought?economy.collection:[])
+  const count=(mine||bought)?Math.max(1,Math.ceil(list.length/perPage)):furniturePages.length
   if(mine)albumPage=Math.min(albumPage,count-1)
-  const browsing=!game.challenge&&(category===0||(mine&&count>1))
-  const page=mine?{name:'My stickers',items:list.slice(albumPage*perPage,(albumPage+1)*perPage).map(r=>r.key)}:
-    browsing?furniturePages[shelf]:groups[category]
-  $('book').classList.toggle('album',mine)
-  $('manage').hidden=!list.length
+  if(bought)shopPage=Math.min(shopPage,count-1)
+  const browsing=!game.challenge&&(category===0||((mine||bought)&&count>1))
+  const page=(mine||bought)?{name:mine?'My stickers':'Shop stickers',
+    items:list.slice(currentBookPage()*perPage,(currentBookPage()+1)*perPage)}:
+    (category===0?furniturePages[shelf]:groups[category]||groups[0])
+  $('book').classList.toggle('album',mine||bought)
+  $('manage').hidden=!mine||!list.length
   $('pager').hidden=!browsing
   if(browsing){
     slider.max=count
-    const number=(mine?albumPage:shelf)+1
+    const number=currentBookPage()+1
     slider.value=number
-    slider.setAttribute('aria-label',mine?'My stickers page':'Furniture page')
+    slider.setAttribute('aria-label',mine?'My stickers page':bought?'Shop stickers page':'Furniture page')
     slider.setAttribute('aria-valuetext',page.name+', page '+number+' of '+count)
     for(const [id,label] of [['prevPage','Previous'],['nextPage','Next']]){
-      $(id).setAttribute('aria-label',label+(mine?' sticker page':' furniture page'))
+      $(id).setAttribute('aria-label',label+(mine?' sticker page':bought?' shop stickers page':' furniture page'))
     }
     if($('stops').children.length!==count)$('stops').replaceChildren(...Array.from({length:count},()=>document.createElement('i')))
   }
-  const keys=game.challenge?game.challenge.targets.map(t=>t.key).reverse():page.items
-  $('category').textContent=game.challenge?'Picture puzzle  '+(keys.length-game.missing.length)+' / '+keys.length:page.name
+  const entries=game.challenge?game.challenge.targets.map(t=>({key:t.key})).reverse():
+    (mine||bought)?page.items:page.items.map(key=>({key}))
+  $('category').textContent=game.challenge?'Picture puzzle  '+(entries.length-game.missing.length)+' / '+entries.length:page.name
   for(const [idx,el] of [...$('tabs').children].entries()) el.setAttribute('aria-pressed',idx===category)
   tray.replaceChildren()
   if(mine){
@@ -287,17 +322,32 @@ function fillBook(){
       tray.append(hint)
     }
   }
-  keys.forEach(key=>{
-    const b=button('Add '+(catalog[key]?.name||drawings.get(key).name),'',e=>{
-      if(!e.detail)pick(key)
+  if(bought&&!list.length){
+    const hint=document.createElement('p')
+    hint.textContent='Decorations you buy in the shop go here.'
+    tray.append(hint,button('Open decoration shop','Open shop',market.openShop,'pill'))
+  }
+  entries.forEach(({key,id,name})=>{
+    const offer=bought?economy.decoration(id):undefined
+    const b=button('Add '+(name||catalog[key].name),'',e=>{
+      if(!e.detail)pick(key,undefined,offer)
     },'sticker')
     b.dataset.key=key
-    if(images[key])b.innerHTML=stickerImage(key)
+    if(offer)b.dataset.decoration=offer.id
+    const showArt=()=>{
+      if(offer){
+        const thumb=document.createElement('canvas')
+        thumb.width=150;thumb.height=118
+        sample(thumb,{key,design:offer.design})
+        b.append(thumb)
+      }else b.innerHTML=stickerImage(key)
+    }
+    if(images[key])showArt()
     else {
       b.disabled=true;b.classList.add('waiting')
       loadSticker(key).then(()=>{
         if(!b.isConnected)return
-        b.innerHTML=stickerImage(key)
+        showArt()
         b.classList.remove('waiting');b.disabled=false
       }).catch(()=>{
         if(b.isConnected)notify('Could not load a sticker. Try this page again.')
@@ -311,8 +361,8 @@ function fillBook(){
 }
 function initBook(){
   slider.oninput=()=>showPage(Number(slider.value)-1)
-  $('prevPage').onclick=()=>showPage((category===myTab?albumPage:shelf)-1)
-  $('nextPage').onclick=()=>showPage((category===myTab?albumPage:shelf)+1)
+  $('prevPage').onclick=()=>showPage(currentBookPage()-1)
+  $('nextPage').onclick=()=>showPage(currentBookPage()+1)
   for(const [id,label,caption] of editTools){
     const el=button(label,icon(id)+(caption||''),()=>edit(id),caption?'caption':'')
     el.dataset.tool=id;editor.append(el)
@@ -330,7 +380,12 @@ function initBook(){
     category=myTab;albumPage=0;selected=null;pop(true);fillBook();draw()
   },'tab my-tab')
   mine.style.setProperty('--color','#a7e8da')
-  $('tabs').append(mine)
+  const bought=button('Shop stickers',icon('shop')+'<span>Bought</span>',()=>{
+    if(drag)return
+    category=shopTab;shopPage=0;selected=null;pop(true);fillBook();draw()
+  },'tab my-tab')
+  bought.style.setProperty('--color','#ffe19b')
+  $('tabs').append(mine,bought)
   fillBook()
 }
 // Capture the pointer for the whole trip from the book to the room. During
@@ -373,7 +428,8 @@ function begin(e) {
   const item=sticker||game.challenge?null:selected&&over(selected,p.x,p.y)?selected:findItem(game.state.items,p.x,p.y)
   const el=sticker||work
   el.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,key:sticker?.dataset.key,item,el,
+  const offer=sticker?.dataset.decoration?economy.decoration(sticker.dataset.decoration):undefined
+  drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,key:sticker?.dataset.key,offer,item,el,
     finger:e.pointerType==='touch'?finger(e):null,
     offsetX:(item?.x||0)-p.x,offsetY:(item?.y||0)-p.y,sceneX:view.x,sceneY:view.y}
   const needsDraw=!!selected||peek
@@ -410,7 +466,7 @@ function move(e){
   if(!drag.item&&!drag.key){
     view.x=drag.sceneX+dx;view.y=drag.sceneY+dy;position();return
   }
-  const it=drag.item||newSticker(drag.key,p.x,p.y)
+  const it=drag.item||newSticker(drag.key,p.x,p.y,drag.offer)
   const moved=drag.item?place(it,p.x+drag.offsetX,p.y+drag.offsetY):it
   const next=nestKitten(moved,game.state.items.filter(i=>i!==drag.item),size)
   drag.nested=next!==moved
@@ -449,14 +505,14 @@ function end(e){
   $('floating').hidden=true
   if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id)
   if(e.type!=='pointerup'){draw();return}
-  if(d.turn){showPage((category===myTab?albumPage:shelf)+d.turn);return}
-  if(d.key && (!d.moved||d.pt)){pick(d.key,d.pt);return}
+  if(d.turn){showPage(currentBookPage()+d.turn);return}
+  if(d.key && (!d.moved||d.pt)){pick(d.key,d.pt,d.offer);return}
   if(d.item){
     if(d.moved && d.pt) {
-      change(s=>{
+      if(change(s=>{
         s.items.splice(s.items.indexOf(d.item),1,d.next)
         if(d.nested)restack(s.items,d.next,'front')
-      })
+      }))track('moved')
       return
     }else if(!d.moved)selected=d.item
   }
@@ -476,7 +532,7 @@ function keyboard(e){
     e.preventDefault()
     const items=orderedForKeys()
     selected=items[(items.indexOf(selected)+1)%items.length]||null
-    draw();if(selected)notify(catalog[selected.key].name)
+    draw();if(selected)notify(stickerName(selected))
     return
   }
   if(!selected)return
@@ -490,7 +546,7 @@ function keyboard(e){
     e.preventDefault()
     const dist=e.shiftKey?25:7
     const next=place(selected,selected.x+dir[0]*dist,selected.y+dir[1]*dist)
-    change(()=>Object.assign(selected,next),selected)
+    if(change(()=>Object.assign(selected,next),selected))track('moved')
   }
 }
 function orderedForKeys(){return ordered(game.state.items).reverse()}
@@ -527,6 +583,16 @@ function setup(){
   $('save').onclick=savePicture
   $('style').onclick=styleRoom
   $('help').onclick=help
+  $('tasks').onclick=market.openTasks
+  $('shop').onclick=market.openShop
+  setInterval(market.tick,1000)
+  window.addEventListener('storage',e=>{
+    if(e.key!==economyKey&&e.key!==null)return
+    const owned=economy.collection.length
+    economy.sync()
+    market.tick()
+    if(category===shopTab&&!drag&&owned!==economy.collection.length)fillBook()
+  })
   $('guide').onclick=guide
   $('clear').onclick=clearRoom
   $('exit').onclick=()=>{game.exitPuzzle();reset()}
@@ -539,7 +605,7 @@ function setup(){
   dialog.addEventListener('close',()=>{
     if(dialog.open)return
     dialog.className='';content.replaceChildren();draw()
-    if(category===myTab)fillBook()
+    if(category===myTab||category===shopTab)fillBook()
   })
   new ResizeObserver(resize).observe(work)
   resize()
@@ -557,6 +623,7 @@ function show(title,body=''){
   content.innerHTML=body
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
+  return content
 }
 function actions(...buttons){
   const row=document.createElement('div')
@@ -622,6 +689,7 @@ function sketch(original){
       const pt=screenPoint(piece)
       spark(pt.x,pt.y)
     }else if(!full)addItem(startPosition(record.key))
+    if(!original)track('drawn')
     close()
     if(drawings.mode==='memory')notify('Saving is off. Your sticker is here until you leave.')
     else if(full)notify('Saved in My stickers. Your room is full.')
@@ -679,7 +747,7 @@ function make(original){
       const pos=startPosition(design.key)
       addItem(place({...pos,...design},pos.x,pos.y))
     }
-    game.remember(design)
+    if(game.remember(design))track('made')
     close()
   }})
 }
@@ -700,7 +768,7 @@ function layers(){
     }
   }
   for(const item of orderedForKeys()){
-    const row=document.createElement('div'),name=catalog[item.key].name
+    const row=document.createElement('div'),name=stickerName(item)
     row.className='layer'
     rows.set(item,row)
     const choose=button('Select '+name,'',()=>{
@@ -738,6 +806,7 @@ function chooseRoom(){
     const b=button(r.name,'',()=>{
       game.exitPuzzle()
       game.index=i
+      track('visited')
       game.save();close();reset()
     },'room-card')
     const ctx=surface(W,H,.32)
@@ -769,7 +838,15 @@ function styleRoom(){
     })
     content.append(heading,row)
   }
-  actions(['Cancel',close],['Done',()=>{change(s=>{s.theme=draft.theme;s.floor=draft.floor});close()},true])
+  actions(['Cancel',close],['Done',()=>{
+    const events=[]
+    if(!game.challenge){
+      if(game.state.theme!==draft.theme)events.push('wallpaper')
+      if(game.state.floor!==draft.floor)events.push('floor')
+    }
+    if(change(s=>{s.theme=draft.theme;s.floor=draft.floor})&&events.length)track(...events)
+    close()
+  },true])
 }
 function clearRoom(){
   show('Clear this room?','<p>Take all the stickers out of '+game.room.name+'? You can undo this.</p>')
@@ -787,6 +864,7 @@ function help(){
     '<div class="how">'+icon('turn')+'<p>Try drawing a Back too. With both sides, Turn keeps your furniture upright. With one side, Turn spins the drawing like a paper sticker.</p></div>'+
     '<div class="how">'+icon('music')+'<p>Tap the notes to choose a song. Tap the same song to stop it. The speaker turns sticker sounds on and off.</p></div>'+
     '<div class="how">'+icon('palette')+'<p>Paint the walls and floor. Tap the room name to visit another room.</p></div>'+
+    '<div class="how">'+icon('shop')+'<p>Check Tasks to earn coins. Spend them in the shop and find your purchases under Bought in the sticker book.</p></div>'+
     '<div class="how">'+icon('fit')+'<p>Pinch or use + for a closer look. Drag an empty spot to look around. Tap the corners to zoom back out.</p></div>'+
     '<div class="how">'+icon('guide')+'<p>Open the little book to play a picture puzzle. Tap a sticker for help placing it.</p></div>'+
     '<div class="how">'+icon('camera')+'<p>Rooms save in this browser. Save a picture to keep a copy outside the game.</p></div>')
@@ -799,6 +877,10 @@ function guide(){
   actions(['Free play',close],['Start puzzle',()=>{game.startPuzzle();close();reset()},true])
 }
 function completed(){
+  if(!game.challenge.rewarded){
+    game.challenge.rewarded=true
+    track('puzzle')
+  }
   spark(innerWidth/2,innerHeight/2,42)
   show('You did it!')
   showPicture(game.state)
@@ -832,6 +914,8 @@ async function boot(){
     await drawings.open()
     await loadArt(game.pages.flatMap(pg=>pg.state.items))
     initBook();setup();refresh()
+    market.updateBalance()
+    track('visited')
     $('loading').hidden=true
     Promise.allSettled(Object.keys(catalog).filter(key=>!isDrawing(key)).map(loadSticker))
     if(!game.save()){storageWarning=true;notify('Saving is off. Use Save to keep a picture.')}

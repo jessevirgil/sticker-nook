@@ -17,7 +17,13 @@
 <div id="app">
   <header>
     <h1><img src="art/logo.webp" alt="Sticker Nook" draggable="false"></h1>
-    <button class="pill" id="roomChoice" aria-haspopup="dialog" title="Choose a room"><span data-i="home"></span><span id="roomName">Cozy Bedroom</span><span data-i="down"></span></button>
+    <div class="header-room">
+      <button class="pill" id="roomChoice" aria-haspopup="dialog" title="Choose a room"><span data-i="home"></span><span id="roomName">Cozy Bedroom</span><span data-i="down"></span></button>
+      <div class="economy-bar" role="group" aria-label="Tasks and shop">
+        <button class="pill" id="tasks" aria-haspopup="dialog"><span data-i="guide"></span>Tasks</button>
+        <button class="pill" id="shop" aria-label="Shop" aria-describedby="wallet" aria-haspopup="dialog">Shop <span class="coin-balance" id="wallet"><span class="coin-icon" aria-hidden="true"></span><span id="coinBalance">0</span><span class="economy-sr"> coins</span></span></button>
+      </div>
+    </div>
     <div class="controls">
       <button class="round" id="music" aria-label="Music" title="Music" aria-haspopup="dialog" aria-pressed="false" data-i="music"></button>
       <button class="round" id="sound" aria-label="Sticker sounds" title="Sticker sounds" aria-pressed="true" data-i="volume"></button>
