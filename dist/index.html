@@ -52,7 +52,17 @@
       <div class="cover">
         <div class="paper">
           <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <h2><span class="flourish"></span><span id="category">Furniture</span><span class="flourish"></span></h2>
+          <div id="bookHead">
+            <h2><span class="flourish"></span><span id="category" aria-live="polite">Furniture</span><span class="flourish"></span></h2>
+            <div id="pager" hidden>
+              <button type="button" id="prevPage" aria-label="Previous furniture page" data-i="down"></button>
+              <div class="slider">
+                <div id="stops" aria-hidden="true"></div>
+                <input type="range" id="pageSlider" min="1" value="1" step="1" aria-label="Furniture page" aria-controls="stickers">
+              </div>
+              <button type="button" id="nextPage" aria-label="Next furniture page" data-i="down"></button>
+            </div>
+          </div>
           <div id="stickers"></div>
           <div id="puzzleActions" hidden>
             <button id="peek" class="pill"><span data-i="eye"></span>Peek</button>

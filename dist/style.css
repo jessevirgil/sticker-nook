@@ -71,7 +71,7 @@ main{min-height:0;flex:1;display:flex;align-items:center;gap:1.8vw}
 .flourish:before,.flourish:after{content:'';position:absolute;width:13px;height:4px;background:inherit;top:-8px;right:0;transform:rotate(25deg);border-radius:30px}
 .flourish:after{top:8px;transform:rotate(-36deg);right:-2px}
 .flourish:last-child{transform:scaleX(-1) rotate(8deg)}
-#stickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));min-height:0;flex:1;width:100%;align-items:center;justify-items:center;touch-action:none}
+#stickers{display:grid;position:relative;z-index:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));min-height:0;flex:1;width:100%;align-items:center;justify-items:center;touch-action:none}
 .sticker{width:100%;height:100%;position:relative;touch-action:none;cursor:grab;border-radius:22%;min-height:0}
 .sticker img{position:absolute;width:86%;height:84%;object-fit:contain;transition:transform .16s;filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white) drop-shadow(0 -2px white) drop-shadow(0 3px 2px #88472350)}
 .sticker:active img{transform:scale(.92)}
@@ -218,3 +218,40 @@ dialog p{font-weight:750;font-size:16px;line-height:1.45}
 .tab[aria-pressed=true]:after{display:none}
 .tab[aria-pressed=true]{box-shadow:inset 0 0 0 4px #fffc,0 3px #a9684b}
 #floating{will-change:transform}
+/* A five-stop slider on the Furniture tab. The whole rail is tappable,
+   including the space on either side of the visible track. */
+#bookHead{width:100%;position:relative;flex:none;--turn:clamp(37px,3vw,46px);--knob:21px}
+#bookHead:has(#pager:not([hidden])){padding:0 1% 4px;min-height:calc(var(--turn) + 8px)}
+#bookHead:has(#pager:not([hidden])) h2{padding:.05em 0 1.06em}
+#bookHead:has(#pager:not([hidden])) .flourish{display:none}
+#pager{position:absolute;inset:0 3% 2px;display:flex;align-items:center;justify-content:space-between}
+#pager button{height:var(--turn);width:var(--turn);border-radius:50%;border:2px solid #ae684a;background:#ffb4a5;box-shadow:inset 0 2px #ffdfc8,inset 0 -3px #ff9188,0 2px #b47350;color:#78432c}
+#pager button:active{transform:translateY(2px);box-shadow:inset 0 2px #ff9188}
+#pager svg{width:65%;height:65%;stroke-width:3.8}
+#prevPage svg{transform:rotate(90deg)}
+#nextPage svg{transform:rotate(-90deg)}
+.slider{width:54%;height:34px;position:relative;display:flex;align-items:center;align-self:flex-end;touch-action:none}
+#stops{position:absolute;left:calc(var(--knob)/2);right:calc(var(--knob)/2);height:5px;display:flex;justify-content:space-between;align-items:center;background:#f0cfad;border-radius:20px;pointer-events:none}
+#stops i{width:10px;height:10px;flex:none;border:1.5px solid #bc855f;border-radius:50%;background:#ffe7c3;margin:0 -5px}
+#pageSlider{appearance:none;-webkit-appearance:none;position:relative;cursor:grab;margin:0;width:100%;height:100%;background:none;touch-action:none}
+#pageSlider:active{cursor:grabbing}
+#pageSlider:focus-visible{outline:none}
+#pageSlider:focus-visible::-webkit-slider-thumb{outline:3px solid #1d84ae;outline-offset:1px}
+#pageSlider:focus-visible::-moz-range-thumb{outline:3px solid #1d84ae;outline-offset:1px}
+#pageSlider::-webkit-slider-thumb{-webkit-appearance:none;width:var(--knob);height:var(--knob);background:radial-gradient(circle at 33% 26%,#fff1dc 11%,transparent 13%),#ff9c92;box-shadow:inset 0 -3px #f5847a,0 1px #a35e44;border-radius:50%;border:2px solid #ac6045}
+#pageSlider::-moz-range-thumb{box-sizing:border-box;width:var(--knob);height:var(--knob);background:#ff9c92;box-shadow:inset 0 -3px #f5847a,0 1px #a35e44;border-radius:50%;border:2px solid #ac6045}
+.sticker.waiting:before{content:"";display:block;height:50%;aspect-ratio:1;border-radius:50%;border:3px dotted #f4c6a6;animation:spinning 2s linear infinite}
+@keyframes spinning{to{transform:rotate(360deg)}}
+@media(max-aspect-ratio:1/1),(max-height:665px),(max-width:740px){
+ #bookHead{--turn:37px;--knob:18px}
+ #bookHead:has(#pager:not([hidden])){min-height:49px;padding-top:3px}
+ #bookHead:has(#pager:not([hidden])) h2{padding:0 0 .87em}
+ #pager{inset:3px 4% 0}
+ .slider{height:26px;max-width:185px}
+}
+@media(max-height:700px) and (orientation:portrait),(max-height:505px) and (orientation:landscape){
+ #bookHead{--turn:32px;--knob:16px}
+ #bookHead:has(#pager:not([hidden])){min-height:41px;padding-top:3px}
+ #bookHead:has(#pager:not([hidden])) h2{padding:0 0 .75em}
+ .slider{height:24px}
+}

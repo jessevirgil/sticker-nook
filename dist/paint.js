@@ -1,4 +1,4 @@
-import {catalog} from './catalog.js'
+import {catalog,groups,furniturePages} from './catalog.js'
 import {W,H,pitch,backdrop,surface,carpet} from './room.js'
 
 export const images={}, urls={}, masks={}
@@ -12,9 +12,10 @@ function base({theme,floor}) {
   }
   return baseCache.get(id)
 }
-export async function loadArt() {
-  const keys=[...Object.keys(catalog),'sky']
-  await Promise.all(keys.map(async key=>{
+const pending = new Map()
+export function loadSticker(key) {
+  if (pending.has(key))return pending.get(key)
+  const ready=(async()=>{
     if (catalog[key]?.kind==='rug') {
       images[key]=carpet(key)
       urls[key]=images[key].toDataURL()
@@ -29,7 +30,17 @@ export async function loadArt() {
     const ctx=surface(64,64)
     ctx.drawImage(images[key],0,0,64,64)
     masks[key]=ctx.getImageData(0,0,64,64).data
-  }))
+  })()
+  pending.set(key,ready)
+  ready.catch(()=>pending.delete(key))
+  return ready
+}
+export async function loadArt(savedItems=[]){
+  // Keep the initial network cost independent of the extra pages. All
+  // previously placed art must be available before rendering saved rooms.
+  const needed=new Set(['sky',...savedItems.map(it=>it.key),...furniturePages[0].items])
+  for(const group of groups.slice(1))for(const key of group.items)needed.add(key)
+  await Promise.all([...needed].map(loadSticker))
 }
 export function size(item) {
   const {key,x,scale}=item, data=catalog[key], img=images[key]

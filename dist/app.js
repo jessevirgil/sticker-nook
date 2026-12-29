@@ -1,13 +1,16 @@
-import {groups,rooms,themes,floors,catalog,piece} from './catalog.js'
+import {groups,rooms,themes,floors,catalog,piece,furniturePages} from './catalog.js'
+import {nestKitten} from './furniture.js'
 import {Game,capacity,clone} from './game.js'
 import {W,H,surface} from './room.js'
-import {urls,loadArt,render,picture,findItem,size,place,clamp,dragPainter} from './paint.js'
+import {images,urls,loadArt,loadSticker,render,picture,findItem,size,place,clamp,dragPainter} from './paint.js'
 import {icon} from './icons.js'
 
 const $=id=>document.getElementById(id)
 const app=$('app'), canvas=$('scene'), world=$('world'), work=$('workspace')
 const dialog=$('dialog'), content=$('content'), editor=$('edit'), tray=$('stickers')
 const game=new Game()
+const slider=$('pageSlider')
+let shelf=0
 let category=0, selected=null, drag=null, pinch=null, peek=false, noticeTimer, audio, storageWarning=false
 const view={width:0,height:0,zoom:1,x:0,y:0}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -157,7 +160,8 @@ function startPosition(key){
 const facesRight=new Set(['bed','sofa','shelf','chair','drawers','desk','closet','piano','tv','bakery','hutch'])
 const facesLeft=new Set(['seat','fridge','stove','sink','record'])
 function newSticker(key,x,y){
-  const flip=x>500?facesRight.has(key):facesLeft.has(key)
+  const side=catalog[key].facing
+  const flip=x>500?(side==='right'||facesRight.has(key)):(side==='left'||facesLeft.has(key))
   return place(piece([key,x,y,flip?-1:1]),x,y)
 }
 function pick(key,pt){
@@ -176,7 +180,12 @@ function pick(key,pt){
     })
     const {x,y}=screenPoint(goal);spark(x,y)
     if(!game.missing.length)completed()
-  }else addItem(pt?newSticker(key,pt.x,pt.y):startPosition(key))
+  }else {
+    const it=pt?newSticker(key,pt.x,pt.y):startPosition(key)
+    const placed=nestKitten(it,game.state.items,size,!pt)
+    if(!pt && placed!==it)zoom(1)
+    addItem(placed)
+  }
 }
 function edit(tool){
   if(!selected||drag)return
@@ -193,16 +202,48 @@ function edit(tool){
     }
   },it)
 }
+function showPage(index){
+  if(drag||game.challenge||category!==0){slider.value=shelf+1;return}
+  const next=(index+furniturePages.length)%furniturePages.length
+  if(next===shelf)return
+  shelf=next
+  if(selected){selected=null;draw()}
+  fillBook()
+  pop(true)
+  // Animate only the art. The grid and its buttons must stay immediately
+  // available for taps and drags even while the page is changing.
+  if(!reduceMotion.matches)for(const image of tray.querySelectorAll('img')){
+    image.animate([{opacity:.55},{opacity:1}],{duration:115,easing:'ease-out'})
+  }
+}
 function fillBook(){
-  const keys=game.challenge?game.challenge.targets.map(t=>t.key).reverse():groups[category].items
-  $('category').textContent=game.challenge?'Picture puzzle  '+(keys.length-game.missing.length)+' / '+keys.length:groups[category].name
+  const browsing=!game.challenge && category===0
+  const page=browsing?furniturePages[shelf]:groups[category]
+  $('pager').hidden=!browsing
+  if(browsing){
+    slider.value=shelf+1
+    slider.setAttribute('aria-valuetext',page.name+', page '+(shelf+1)+' of '+furniturePages.length)
+  }
+  const keys=game.challenge?game.challenge.targets.map(t=>t.key).reverse():page.items
+  $('category').textContent=game.challenge?'Picture puzzle  '+(keys.length-game.missing.length)+' / '+keys.length:page.name
   for(const [idx,el] of [...$('tabs').children].entries()) el.setAttribute('aria-pressed',idx===category)
   tray.replaceChildren()
   keys.forEach(key=>{
-    const b=button('Add '+catalog[key].name,stickerImage(key),e=>{
+    const b=button('Add '+catalog[key].name,'',e=>{
       if(!e.detail)pick(key)
     },'sticker')
     b.dataset.key=key
+    if(images[key])b.innerHTML=stickerImage(key)
+    else {
+      b.disabled=true;b.classList.add('waiting')
+      loadSticker(key).then(()=>{
+        if(!b.isConnected)return
+        b.innerHTML=stickerImage(key)
+        b.classList.remove('waiting');b.disabled=false
+      }).catch(()=>{
+        if(b.isConnected)notify('Could not load a sticker. Try this page again.')
+      })
+    }
     if(game.challenge && !game.missing.some(t=>t.key===key)){
       b.disabled=true;b.innerHTML+='<span class="tick">'+icon('check')+'</span>'
     }
@@ -210,6 +251,11 @@ function fillBook(){
   })
 }
 function initBook(){
+  slider.max=furniturePages.length
+  $('stops').replaceChildren(...furniturePages.map(()=>document.createElement('i')))
+  slider.oninput=()=>showPage(Number(slider.value)-1)
+  $('prevPage').onclick=()=>showPage(shelf-1)
+  $('nextPage').onclick=()=>showPage(shelf+1)
   for(const [id,label] of editTools){
     const el=button(label,icon(id),()=>edit(id));el.dataset.tool=id;editor.append(el)
   }
@@ -266,9 +312,10 @@ function begin(e) {
   drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,key:sticker?.dataset.key,item,el,
     finger:e.pointerType==='touch'?finger(e):null,
     offsetX:(item?.x||0)-p.x,offsetY:(item?.y||0)-p.y,sceneX:view.x,sceneY:view.y}
+  const needsDraw=!!selected||peek
   selected=null
   if(peek){peek=false;$('peek').setAttribute('aria-pressed',false)}
-  draw()
+  if(needsDraw)draw()
 }
 function move(e){
   if(pinch){movePinch(e);return}
@@ -281,11 +328,27 @@ function move(e){
   const p=point(e),box=work.getBoundingClientRect()
   const inside=inRoom(p.x,p.y)&&e.clientX>=box.left&&e.clientX<=box.right&&e.clientY>=box.top&&e.clientY<=box.bottom
   drag.pt=inside?p:null
+  // Horizontal swipes ending on the page browse the book. A finger
+  // crossing into the scene always drags the sticker, even in landscape.
+  if(drag.key && !$('pager').hidden){
+    const bounds=tray.parentElement.getBoundingClientRect()
+    const overPage=e.clientX>=bounds.left-14 && e.clientX<=bounds.right+14 &&
+      e.clientY>=bounds.top-6 && e.clientY<=bounds.bottom+6
+    const swiping=!inside && overPage && Math.abs(dx)>Math.abs(dy)*1.25
+    drag.turn=swiping && Math.abs(dx)>38 ? -Math.sign(dx) : 0
+    tray.style.translate=swiping&&!reduceMotion.matches?clamp(dx*.13,-15,15)+'px 0':''
+    if(swiping){
+      $('floating').hidden=true
+      if(drag.painter)drag.painter.frame(null)
+      return
+    }
+  }
   if(!drag.item&&!drag.key){
     view.x=drag.sceneX+dx;view.y=drag.sceneY+dy;position();return
   }
   const it=drag.item||newSticker(drag.key,p.x,p.y)
-  const next=drag.item?place(it,p.x+drag.offsetX,p.y+drag.offsetY):it
+  const moved=drag.item?place(it,p.x+drag.offsetX,p.y+drag.offsetY):it
+  const next=nestKitten(moved,game.state.items.filter(i=>i!==drag.item),size)
   drag.painter ||= dragPainter(canvas,game.state,drag.item,catalog[it.key].kind,game.missing)
   $('floating').hidden=inside
   if(inside){
@@ -308,10 +371,12 @@ function end(e){
   if(e.type==='pointerup'&&(drag.moved||Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6))move(e)
   const d=drag
   drag=null
+  tray.style.translate=''
   d.painter?.dispose()
   $('floating').hidden=true
   if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id)
   if(e.type!=='pointerup'){draw();return}
+  if(d.turn){showPage(shelf+d.turn);return}
   if(d.key && (!d.moved||d.pt)){pick(d.key,d.pt);return}
   if(d.item){
     if(d.moved && d.pt) {
@@ -332,7 +397,7 @@ function keyboard(e){
   if(dialog.open||drag||e.altKey)return
   const key=e.key
   if((e.ctrlKey||e.metaKey)&&key.toLowerCase()==='z'){e.preventDefault();step(!e.shiftKey);return}
-  if(e.ctrlKey||e.metaKey)return
+  if(e.ctrlKey||e.metaKey||e.target===slider)return
   if(key==='Escape'){selected=null;draw();return}
   if(!game.challenge&&e.target===canvas && (key==='Enter'||key===' ')){
     e.preventDefault()
@@ -472,6 +537,7 @@ function clearRoom(){
 function help(){
   show('How to play',
     '<div class="how">'+stickerImage('sofa')+'<p>Pick a colorful tab. Drag a sticker into your room or tap once to add it.</p></div>'+
+    '<div class="how">'+stickerImage('cat')+'<p>Swipe across the furniture or slide the pink dot to find couches, beds, cat beds and playroom toys. Try adding a cat bed and then a kitten!</p></div>'+
     '<div class="how">'+stickerImage('window')+'<p>Drag to move. Tap a sticker in the room to resize, flip, lift, copy or remove it.</p></div>'+
     '<div class="how">'+icon('palette')+'<p>Paint the walls and floor. Tap the room name to visit another room.</p></div>'+
     '<div class="how">'+icon('fit')+'<p>Pinch or use + for a closer look. Drag an empty spot to look around. Tap the corners to zoom back out.</p></div>'+
@@ -516,9 +582,10 @@ async function savePicture(){
 
 async function boot(){
   try{
-    await loadArt()
+    await loadArt(game.pages.flatMap(pg=>pg.state.items))
     initBook();setup();refresh()
     $('loading').hidden=true
+    for(const page of furniturePages.slice(1))Promise.allSettled(page.items.map(loadSticker))
     if(!game.save()){storageWarning=true;notify('Saving is off. Use Save to keep a picture.')}
     if('serviceWorker'in navigator && location.protocol!=='file:'&&!window.embedded){
       navigator.serviceWorker.register('./sw.js').catch(()=>{})

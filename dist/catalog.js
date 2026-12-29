@@ -1,3 +1,5 @@
+import {collections} from './furniture.js'
+
 // Positions use a 1000 × 840 drawing surface. The width is measured before
 // the projection onto a wall. A negative scale mirrors a sticker.
 export const groups = [
@@ -32,6 +34,15 @@ groups.forEach((g, group) => g.items.forEach((key, index) => {
   const kind = wallKeys.includes(key) ? 'wall' : rugs.includes(key) ? 'rug' : 'object'
   catalog[key] = {name: labels[group].split('|')[index], width: widths[group][index], group, kind}
 }))
+export const furniturePages=[{name:'Furniture',items:groups[0].items.slice()}]
+for(const [name,entries] of collections){
+  const items=entries.map(([key])=>key)
+  furniturePages.push({name,items})
+  groups[0].items.push(...items)
+  for(const [key,label,width,facing='right'] of entries){
+    catalog[key]={name:label,width,group:0,kind:'object',facing}
+  }
+}
 
 export const themes = [
   ['Peach blossom','#ffe1cc','#fff1d4','#ed8e80','#a5bc6d'],
