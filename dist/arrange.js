@@ -2,10 +2,11 @@
 // four upright isometric directions without changing saved room coordinates.
 import {catalog} from './catalog.js'
 import {rearFrames} from './back-art.js'
+import {isDrawing} from './sketches.js'
 
 const frontLeft=new Set('fridge stove sink record rocker dollhouse beanbag swing'.split(' '))
 const rearRight=new Set('toybox aquarium claw arcade pinkpc dollhouse stove fridge sink bakery hutch tv record'.split(' '))
-export const canTurn=key=>Object.hasOwn(rearFrames,key)
+export const canTurn=key=>Object.hasOwn(rearFrames,key)||!!catalog[key]?.twoSided
 export function facing(item){
   const opposite=(item.rear?rearRight:frontLeft).has(item.key)
   return (item.rear?2:0)+Number(item.flip!==opposite)
@@ -57,7 +58,7 @@ export function splitLayers(items,original,kind){
 
 export const motifs=['Plain','Hearts','Stars','Flowers','Dots','Stripes','Checks','Bows']
 export const stamps=['Heart','Star','Flower','Bow','Paw','Smile','Cherry','Moon']
-export const paintable=key=>canTurn(key)
+export const paintable=key=>Object.hasOwn(rearFrames,key)
 export const defaultDesign=()=>({body:'',detail:'',pattern:0,ink:'#fff8dc',marks:[]})
 const hex=val=>typeof val==='string'&&/^#[a-f0-9]{6}$/i.test(val)
 const index=(i,array)=>Number.isInteger(i)&&i>=0&&i<array.length
@@ -69,7 +70,7 @@ export function validDesign(d){
 }
 export function validOptions(it){
   return (it.plane===undefined||[0,1,2].includes(it.plane))&&
-    (it.rear===undefined||(typeof it.rear==='boolean'&&canTurn(it.key)))&&
+    (it.rear===undefined||(typeof it.rear==='boolean'&&(canTurn(it.key)||isDrawing(it.key))))&&
     (it.tilt===undefined||(Number.isFinite(it.tilt)&&Math.abs(it.tilt)<=180))&&
     (it.design===undefined||(paintable(it.key)&&validDesign(it.design)))
 }

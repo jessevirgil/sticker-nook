@@ -3,6 +3,8 @@ import {W,H,pitch,backdrop,surface,carpet} from './room.js'
 import {rearFrames} from './back-art.js'
 import {ordered,splitLayers,canTurn} from './arrange.js'
 import {recolor} from './fabric.js'
+import {drawings,isDrawing} from './sketches.js'
+import {readCutout} from './paper.js'
 export {ordered} from './arrange.js'
 
 export const images={}, urls={}, masks={}
@@ -53,9 +55,39 @@ function mask(key,source){
   ctx.drawImage(source,0,0,64,64)
   masks[key]=ctx.getImageData(0,0,64,64).data
 }
+function unavailableDrawing(){
+  const c=surface(110,96)
+  c.lineWidth=4;c.strokeStyle='#b48566';c.fillStyle='#fff9ea'
+  c.beginPath();c.roundRect(5,5,100,86,16);c.fill();c.stroke()
+  c.fillStyle='#b48566';c.font='bold 55px sans-serif';c.fillText('?',38,68)
+  return c.canvas
+}
+async function loadDrawing(key){
+  const record=drawings.get(key)
+  let front,back
+  try{
+    if(record)front=await readCutout(record.front,record.edge)
+    if(record?.back)back=await readCutout(record.back,record.edge)
+  }catch{}
+  // A missing local file must not prevent the rest of a room from opening.
+  const missing=!front
+  front ||= unavailableDrawing()
+  const longest=Math.max(front.width,front.height)
+  const extent=Math.min(285,Math.max(75,Math.round(66+longest*.40)))
+  const span=img=>extent*img.width/Math.max(img.width,img.height)
+  catalog[key]={name:missing?'Unavailable drawing':record.name,kind:'object',width:span(front),
+    backWidth:back?span(back):span(front),twoSided:!!back,missing}
+  images[key]=front
+  backs[key]=back||front
+  mask(key,front)
+  if(back)mask('~'+key,back)
+  else masks['~'+key]=masks[key]
+  urls[key]=front.toDataURL()
+}
 export function loadSticker(key) {
   if (pending.has(key))return pending.get(key)
   const ready=(async()=>{
+    if(isDrawing(key))return loadDrawing(key)
     if (catalog[key]?.kind==='rug') {
       images[key]=carpet(key)
       urls[key]=images[key].toDataURL()
@@ -71,7 +103,7 @@ export function loadSticker(key) {
   return ready
 }
 export function loadRear(key){
-  if(!canTurn(key))return Promise.resolve()
+  if(!canTurn(key)||isDrawing(key))return Promise.resolve()
   const [page]=rearFrames[key]
   if(!rearPages.has(page)){
     const ready=illustration('turns/page-'+page).then(sheet=>{
@@ -110,8 +142,10 @@ export async function loadArt(savedItems=[]){
   await Promise.all([...needed].map(loadSticker).concat(savedItems.filter(it=>it.rear).map(it=>loadRear(it.key))))
 }
 export function size(item) {
-  const {key,x,scale=1}=item, data=catalog[key], img=images[key]
-  const w=data.width*scale
+  const {key,x,scale=1}=item, data=catalog[key]
+  const other=item.rear&&data.twoSided
+  const img=other?backs[key]:images[key]
+  const w=(other?data.backWidth:data.width)*scale
   const skew=data.kind==='wall'?(x<500?-pitch:pitch):0
   const h=w*img.height/img.width*(skew?1.1:1)
   const angle=(item.tilt||0)*Math.PI/180, ca=Math.abs(Math.cos(angle)),sa=Math.abs(Math.sin(angle))

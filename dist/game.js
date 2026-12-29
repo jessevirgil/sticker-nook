@@ -1,5 +1,6 @@
 import {catalog,rooms,freshRoom,piece,themes,floors} from './catalog.js'
 import {paintable,validOptions} from './arrange.js'
+import {isDrawing} from './sketches.js'
 
 export const saveKey = 'sticker-nook-v1'
 export const capacity=120
@@ -8,7 +9,8 @@ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
 export function validRoom(s) {
   return s && Number.isInteger(s.theme) && themes[s.theme] && Number.isInteger(s.floor) &&
     floors[s.floor] && Array.isArray(s.items) && s.items.length<=capacity && s.items.every(it=>
-      it && typeof it.key==='string' && Object.hasOwn(catalog,it.key) && inRange(it.x,0,1000) && inRange(it.y,0,840) &&
+      it && typeof it.key==='string' && (Object.hasOwn(catalog,it.key)||isDrawing(it.key)) &&
+      inRange(it.x,0,1000) && inRange(it.y,0,840) &&
       inRange(it.scale,.4,2) && typeof it.flip==='boolean' && validOptions(it))
 }
 // Only the look follows a design into another room. Never carry its
@@ -36,6 +38,9 @@ export class Game {
   get room(){return rooms[this.index]}
   get page(){return this.challenge||this.pages[this.index]}
   get state(){return this.page.state}
+  uses(key){
+    return this.pages.some(page=>[page.state,...page.past,...page.future].some(state=>state.items.some(it=>it.key===key)))
+  }
   get missing(){
     return this.challenge?this.challenge.targets.filter(t=>!this.state.items.some(i=>i.key===t.key)):[]
   }

@@ -37,6 +37,7 @@
         <button class="round" id="undo" aria-label="Undo" title="Undo" data-i="undo" disabled></button>
         <button class="round" id="redo" aria-label="Redo" title="Redo" data-i="redo" disabled></button>
         <div class="divider"></div>
+        <button class="round labeled" id="draw" aria-label="Draw a sticker" title="Draw a sticker" aria-haspopup="dialog"><span data-i="pencil"></span>Draw</button>
         <button class="round labeled" id="maker" aria-label="Make furniture" title="Make furniture" aria-haspopup="dialog"><span data-i="brush"></span>Make</button>
         <button class="round labeled" id="layers" aria-label="Layers" title="Layers" aria-haspopup="dialog"><span data-i="layers"></span>Layers</button>
         <button class="round" id="style" aria-label="Wallpaper and floor" title="Wallpaper and floor" data-i="palette"></button>
@@ -56,7 +57,7 @@
         <div class="paper">
           <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
           <div id="bookHead">
-            <h2><span class="flourish"></span><span id="category" aria-live="polite">Furniture</span><span class="flourish"></span></h2>
+            <h2><span class="flourish"></span><span id="category" aria-live="polite">Furniture</span><span class="flourish"></span><button id="manage" aria-label="Manage my stickers" title="Manage my stickers" data-i="dots" hidden></button></h2>
             <div id="pager" hidden>
               <button type="button" id="prevPage" aria-label="Previous furniture page" data-i="down"></button>
               <div class="slider">

@@ -470,3 +470,225 @@ dialog.maker{
 @media(hover:hover){
  .maker-page button:not(:disabled):hover,.stage-button:hover,.song:hover,.step:enabled:hover,.layer-choice:hover,.maker-tabs button:hover{filter:brightness(.97)}
 }
+
+/* Hand-drawn stickers join the same tabbed book as the other stickers. */
+#draw{background:#fff0a5;box-shadow:inset 0 3px #fff6,inset 0 -4px #ffcf71,var(--shadow)}
+.puzzle #draw{display:none}
+#edit [data-tool=pencil]{background:#fff0ac}
+.tools{gap:clamp(7px,1.2vh,18px);top:45%}
+.my-tab{flex-direction:column;gap:0}
+.my-tab svg{height:65%;width:86%}
+.my-tab span{font-size:clamp(12px,1.1vw,16px);line-height:1;font-weight:600}
+.album .flourish{display:none}
+.album #bookHead{container-type:inline-size}
+@container (max-width:260px){
+ .album h2:has(+ #pager:not([hidden])){gap:4px}
+ .album h2:has(+ #pager:not([hidden])) #category{font-size:0}
+ .album h2:has(+ #pager:not([hidden])) #category:after{content:'Mine';font-size:15px}
+ .album #pager .slider{max-width:calc(100% - var(--turn)*2 - 6px)}
+}
+@container (max-width:154px){
+ .album h2:has(+ #pager:not([hidden])) #category:after{font-size:13px}
+ .album h2:has(+ #pager:not([hidden])) #manage{width:25px}
+}
+#manage{font-size:16px;background:#ffdec4;border:1.5px solid #d1976d;width:36px;height:27px;border-radius:15px;position:relative;z-index:2}
+.draw-tile{position:relative;height:89%;width:88%;border-radius:17px;flex-direction:column;gap:3px;font-size:clamp(15px,1.2vw,20px);background:#fff0b9;border:2px dashed #d09650}
+.draw-tile span{display:flex;justify-content:center;height:52%;width:90%}
+.draw-tile svg{height:100%;width:auto}
+.draw-tile:hover{background:#ffe698}
+#stickers:has(> p){display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:3%}
+#stickers>p{text-align:center;max-width:18em;font-size:16px}
+#stickers:has(> p) .draw-tile{width:78%;height:46%;max-height:160px}
+.album .sticker img{width:79%;height:79%}
+.remove-preview img{display:block;object-fit:contain;max-width:90%;width:190px;height:146px;margin:0 auto 12px;filter:drop-shadow(0 2px 3px #7d423966)}
+.layer-choice{overflow-wrap:anywhere;min-width:0}
+@media(min-aspect-ratio:1/1) and (max-height:780px){
+ .tools{--size:min(clamp(46px,4.3vw,64px),calc(10dvh - 18px));gap:clamp(6px,1.12vh,9px)}
+ .tools .divider{display:none}
+}
+@media(min-aspect-ratio:1/1) and (max-height:665px){
+ .tools{--size:42px}
+ .my-tab span{display:none}
+ .my-tab svg{height:88%}
+}
+@media(min-aspect-ratio:1/1) and (max-height:575px){
+ #play{padding-left:calc(2 * var(--size) + 15px)}
+ .tools{display:grid;grid-template-columns:repeat(2,var(--size));row-gap:10px;column-gap:6px;top:50%;transform:translateY(-58%)}
+ .tools #clear{grid-column:auto}
+ .tools .labeled{font-size:11px}
+ .draw-tile{font-size:12px;gap:0;border-radius:11px}
+ #stickers>p{font-size:14px}
+ #manage{height:22px;width:32px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:505px){
+ .tools{--size:36px}
+}
+@media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:506px){
+ #play{padding-left:0}
+ .tools{--size:clamp(38px,9.8vw,54px);display:flex;top:auto;gap:clamp(4px,1.15vw,18px);transform:translateX(-50%)}
+ .tools .divider{display:none}
+ .tools .labeled{font-size:clamp(11px,2.86vw,14px)}
+ .my-tab span{display:block;font-size:clamp(11px,2.9vw,14px)}
+ .my-tab svg{height:63%}
+ .draw-tile{font-size:14px;gap:1px;border-radius:14px}
+ #stickers:has(> p) .draw-tile{width:64%;height:53%}
+ #stickers:has(> p){gap:5px}
+ #stickers>p{font-size:15px}
+ #manage{height:23px}
+}
+@media(orientation:portrait) and (max-width:380px){.tools{--size:36px}}
+@media(orientation:portrait) and (max-width:358px){.tools{--size:32px;gap:3px}.tools .labeled{border-radius:12px}}
+@media(max-height:700px) and (orientation:portrait){
+ .draw-tile{font-size:12px;line-height:1.01}
+ #stickers>p{font-size:14px;line-height:1.2}
+ #manage{height:21px}
+ .album #bookHead:has(#pager:not([hidden])) h2{padding-top:0;padding-bottom:.64em}
+}
+
+/* The sketchpad's background and perspective guide never touch the ink. */
+dialog.sketchpad{
+ --padgap:11px;--inksize:40px;
+ width:min(97vw,566px,56dvh);max-width:min(98vw,100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 4px);
+ max-height:96dvh;padding:18px 16px 20px
+}
+.sketchpad h2{font-size:clamp(23px,5vw,30px);margin:0 32px 13px}
+.sketchpad #content,.sketch-page,.sketch-controls{display:flex;flex-direction:column;gap:var(--padgap)}
+.sketch-page,.sketch-controls{min-width:0}
+.paper-tools,.paper-history,.paper-settings,.paper-sides,.paint-options,.stroke-width,.drawing-actions{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.paper-tools button{height:var(--inksize);width:var(--inksize);border-radius:14px;background:#fff0d8;border:1.7px solid #dfb58a;font-size:16px}
+.paper-tools button:disabled{opacity:.43}
+.paper-tools button[aria-pressed=true]{background:#d6f0ea;border-color:#82b6a5}
+.paper-sides{flex:1;max-width:226px;padding:3px;border-radius:15px;background:#f4e4d1;gap:2px}
+.paper-sides button{flex:1;width:auto;min-width:0;height:calc(var(--inksize) - 6px);border:none;font-size:16px;border-radius:12px;background:transparent;gap:3px}
+.paper-sides button[aria-pressed=true]{background:#fffefa;box-shadow:0 1px 3px #a3573445}
+.paper-sides canvas{width:39%;max-width:35px;max-height:94%;object-fit:contain;filter:drop-shadow(0 1px 1px #66331e52);pointer-events:none}
+.drawing-board{
+ flex:none;position:relative;isolation:isolate;width:100%;aspect-ratio:9/7;background-color:#f1f7fb;
+ border-radius:15px;outline:2px solid #c39275;box-shadow:0 3px 0 #ebcba8;touch-action:none;overscroll-behavior:contain
+}
+.guide-lines{
+ background-image:linear-gradient(25.64deg,transparent 49.1%,#bcd4e477 49.45%,#bcd4e477 50.55%,transparent 50.9%),
+ linear-gradient(-25.64deg,transparent 49.1%,#bcd4e477 49.45%,#bcd4e477 50.55%,transparent 50.9%),
+ linear-gradient(90deg,#bcd4e46b 1.1px,transparent 1.1px);
+ background-size:60px 28.8px,60px 28.8px,30px 100%;background-position:center,center,calc(50% + 15px) center
+}
+.ink-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+.drawing-board[data-tool=fill] .ink-canvas{cursor:cell}
+.ink-message{font:520 15px/1.25 Fredoka,sans-serif;position:absolute;z-index:3;left:50%;bottom:9px;width:max-content;max-width:95%;transform:translateX(-50%);padding:7px 13px;border-radius:22px;color:white;background:#6d4435e8;pointer-events:none}
+.brush-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:3px}
+.brush-row button{flex-direction:column;gap:4px;font-size:15px;min-height:58px;border-radius:15px;border:1.7px solid #ebc9a4;background:#fff2dc;padding:3px 0}
+.brush-row button svg{width:26px;height:26px}
+.brush-row button[aria-pressed=true]{background:#ffdbcd;border-color:#da7258;box-shadow:inset 0 0 0 1px #e67d62}
+.paint-options{gap:12px}
+.art-name{width:45%;height:40px;min-width:0;user-select:text;-webkit-user-select:text;appearance:none;border:1.8px solid #ddb289;border-radius:15px;background:#fffef8;font:500 16px Fredoka,sans-serif;color:var(--ink);padding:0 10px}
+.art-name::placeholder{color:#9c775f}
+.stroke-width{flex:1;font:520 16px Fredoka,sans-serif;gap:5px;min-width:0}
+.size-dot{width:32px;height:32px;display:grid;place-items:center;flex:none}
+.size-dot i{display:block;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #633a2377}
+.stroke-width input{min-width:0;margin:0;flex:1}
+.ink-colors{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));justify-items:center;align-items:center;gap:9px;padding:2px 4px 5px}
+.ink-colors .swatch{width:min(100%,43px)}
+.ink-colors .rainbow input{inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px)}
+.ink-colors .picked{outline:2.5px solid #884233;outline-offset:2px}
+.drawing-actions{justify-content:space-around}
+.drawing-actions .edge{font-size:16px;gap:7px;height:40px;white-space:nowrap}
+.edge i{display:grid;place-items:center;width:25px;height:25px;background:#fff;border:2px solid #b58057;border-radius:9px}
+.edge svg{width:17px;height:17px}
+.edge[aria-pressed=true] i{background:#bce5a9}
+.edge[aria-pressed=false] svg{visibility:hidden}
+.drawing-actions .primary[disabled]{opacity:.58}
+#content .drawing-actions .pill{padding:0 1em;font-size:18px;min-width:45%}
+@media(hover:hover){
+ .sketchpad button:enabled:hover,#manage:hover{filter:brightness(.97)}
+}
+@media(max-width:480px),(max-height:760px){
+ dialog.sketchpad{--padgap:10px;--inksize:37px;padding:17px 13px 15px}
+ .sketchpad h2{margin-bottom:12px}
+ .paper-tools,.paper-history,.paper-settings{gap:5px}
+ .guide-lines{background-size:48px 23.04px,48px 23.04px,24px 100%;background-position:center,center,calc(50% + 12px) center}
+ .brush-row button{font-size:14px;min-height:52px;border-radius:13px;gap:2px}
+ .brush-row button svg{width:23px;height:23px}
+ .ink-colors{gap:9px 7px}
+ .art-name{height:37px}
+}
+@media(orientation:portrait) and (max-height:760px){
+ dialog.sketchpad{width:min(97vw,56dvh);--padgap:8px;--inksize:36px}
+ .sketchpad h2{font-size:23px;margin-bottom:9px}
+ .paper-sides button{font-size:15px}
+ .ink-colors{gap:8px 7px}
+}
+@media(max-width:365px),(orientation:portrait) and (max-height:645px){
+ dialog.sketchpad{--padgap:7px;--inksize:32px;padding:12px 11px 13px;width:min(97vw,340px)}
+ .sketchpad #close{width:32px;height:32px;top:8px;right:9px}
+ .sketchpad h2{font-size:21px;margin-bottom:10px}
+ .paper-tools,.paper-history,.paper-settings{gap:3px}
+ .paper-tools button{font-size:14px;border-radius:11px}
+ .paper-sides button{font-size:14px}
+ .paper-sides canvas{width:32%}
+ .brush-row{gap:3px}
+ .brush-row button{min-height:45px;font-size:13px}
+ .brush-row button svg{width:21px;height:21px}
+ .ink-colors{gap:7px 5px}
+ .paint-options{gap:6px}
+ .art-name{height:34px;padding:0 6px;width:45%}
+ .stroke-width{gap:3px;font-size:14px}
+ #content .drawing-actions .pill{padding:0 .63em;font-size:16px;height:37px}
+ .drawing-actions .edge{font-size:14px}
+}
+@media(orientation:landscape) and (min-width:695px),(orientation:landscape) and (max-height:620px){
+ dialog.sketchpad{width:min(1160px,97vw,156dvh + 34px);max-height:96dvh}
+ .sketchpad #content{flex-direction:row;align-items:stretch;gap:20px}
+ .sketch-page{flex:1;align-self:center}
+ .sketch-page .drawing-board{width:min(100%,(96dvh - 150px)*9/7);align-self:center}
+ .sketch-controls{width:34%;min-width:308px;justify-content:space-around}
+ .brush-row{grid-template-columns:repeat(3,1fr);gap:7px}
+ .brush-row button{min-height:55px}
+ .ink-colors{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .drawing-actions .edge{font-size:15px}
+ .stroke-width{font-size:15px}
+ #content .drawing-actions .pill{font-size:17px;padding:0 .84em}
+}
+@media(orientation:landscape) and (max-height:620px){
+ dialog.sketchpad{--padgap:9px;--inksize:34px;width:min(97vw,167dvh + 150px);padding:12px 14px 15px}
+ .sketchpad h2{font-size:23px;margin-bottom:10px}
+ .sketchpad #close{width:32px;height:32px;top:8px;right:10px}
+ .sketchpad #content{gap:16px}
+ .sketch-controls{min-width:0;width:42%;justify-content:space-evenly}
+ .brush-row{grid-template-columns:repeat(6,1fr);gap:4px}
+ .brush-row button{min-height:49px;font-size:14px}
+ .ink-colors{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .art-name{height:35px;padding:0 6px}
+ .paint-options{gap:6px}
+ .paper-sides button{font-size:14px}
+ #content .drawing-actions .pill{font-size:16px;padding:0 .6em;height:39px}
+ .sketch-page .drawing-board{width:min(100%,(96dvh - 117px)*9/7)}
+ .sketch-page{align-items:center}
+ .paper-tools{width:100%}
+}
+@media(orientation:landscape) and (max-height:440px){
+ dialog.sketchpad{width:min(97vw,200dvh + 36px);--padgap:7px;--inksize:31px;padding:11px 12px}
+ .sketchpad h2{font-size:21px;margin-bottom:8px}
+ .sketchpad #content{gap:12px}
+ .sketch-controls{width:46%}
+ .sketch-page .drawing-board{width:min(100%,(96dvh - 100px)*9/7)}
+ .paper-history,.paper-settings,.paper-tools{gap:3px}
+ .brush-row button{min-height:44px;font-size:13px}
+ .brush-row button svg{width:20px;height:20px}
+ .drawing-actions .edge{font-size:14px}
+ .paper-tools button{border-radius:11px}
+ .art-name{height:34px}
+}
+@media(orientation:landscape) and (max-width:690px){
+ .sketch-controls{width:46%}
+ .paper-sides button{font-size:13px}
+ .paper-sides canvas{display:none}
+ .brush-row button{font-size:12px}
+ .paper-settings button,.paper-history button{font-size:14px}
+ .ink-colors{gap:6px 4px;padding:0}
+ .edge i{width:19px;height:19px}
+ .drawing-actions .edge{gap:3px;font-size:13px}
+ #content .drawing-actions .pill{font-size:14px;padding:0 .83em;height:35px}
+ #content .drawing-actions .pill svg{display:none}
+ .stroke-width{font-size:0;gap:0}
+ .art-name{width:48%}
+}
