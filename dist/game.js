@@ -2,7 +2,10 @@ import {catalog,rooms,freshRoom,piece,themes,floors} from './catalog.js'
 import {paintable,validOptions} from './arrange.js'
 import {isDrawing} from './sketches.js'
 
-export const saveKey = 'sticker-nook-v1'
+// A cached older game cannot read the new furniture keys. Import its rooms
+// once and write the updated rooms to a separate storage key.
+const previousSaveKey = 'sticker-nook-v1'
+export const saveKey = 'sticker-nook-v2'
 export const capacity=120
 export const clone = s=>JSON.parse(JSON.stringify(s))
 const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b
@@ -25,7 +28,7 @@ function validTemplate(item){
 export class Game {
   constructor(){
     let data
-    try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
+    try{data=JSON.parse(localStorage.getItem(saveKey)??localStorage.getItem(previousSaveKey))}catch{}
     this.index=Number.isInteger(data?.index) && rooms[data.index]?data.index:0
     this.sound=data?.sound!==false
     this.designs=Array.isArray(data?.designs)?data.designs.filter(validTemplate).slice(0,maxDesigns).map(template):[]

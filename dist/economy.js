@@ -1,7 +1,8 @@
 import {rooms} from './catalog.js'
-import {offers} from './shop-stock.js'
+import {offers,legacyOffers} from './shop-stock.js'
 
-export const economyKey = 'sticker-nook-economy-v1'
+const previousEconomyKey = 'sticker-nook-economy-v1'
+export const economyKey = 'sticker-nook-economy-v2'
 export const refreshPrice = 50
 export const rotationDuration = 6 * 60 * 60 * 1000
 
@@ -53,7 +54,7 @@ const tasks = Object.entries(taskGroups).flatMap(([difficulty, list]) =>
   list.map(([id, title, description, metric, target, reward, daily = false]) =>
     ({id, title, description, metric, target, reward, daily, difficulty})))
 const byTask = new Map(tasks.map(task => [task.id, task]))
-const byOffer = new Map(offers.map(offer => [offer.id, offer]))
+const byOffer = new Map([...legacyOffers, ...offers].map(offer => [offer.id, offer]))
 const stockSize = 6
 const shelves = Math.ceil(offers.length / stockSize)
 const roomMetrics = ['visited', 'decorated', 'puzzleRooms']
@@ -113,7 +114,8 @@ export class Economy {
   }
   read() {
     try {
-      return normalize(JSON.parse(localStorage.getItem(economyKey)), Date.now())
+      const stored = localStorage.getItem(economyKey) ?? localStorage.getItem(previousEconomyKey)
+      return normalize(JSON.parse(stored), Date.now())
     } catch (error) {
       return error instanceof SyntaxError ? normalize(null, Date.now()) : null
     }

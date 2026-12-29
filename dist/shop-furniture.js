@@ -1,0 +1,31 @@
+// Each rotation shows a full set of shop-only furniture, with a mix of prices.
+export const shopFurniture = [
+  // Garden corner
+  ['shop-firefly-lantern', 'Firefly lantern', 30, 122],
+  ['shop-mushroom-table', 'Mushroom side table', 35, 172],
+  ['shop-plant-ladder', 'Tiered plant stand', 55, 164],
+  ['shop-picnic-bench', 'Cushioned picnic bench', 75, 245],
+  ['shop-beehive-shelf', 'Honeycomb bookshelf', 95, 225],
+  ['shop-greenhouse', 'Mini greenhouse cabinet', 120, 227],
+  // Playroom
+  ['shop-duck-bath', 'Rubber duck tub', 30, 181],
+  ['shop-toy-train', 'Ride-on toy train', 40, 208],
+  ['shop-dino-rocker', 'Dinosaur rocker', 55, 192],
+  ['shop-popcorn-cart', 'Popcorn cart', 75, 186],
+  ['shop-rocket-bookcase', 'Rocket bookcase', 85, 172],
+  ['shop-pillow-fort', 'Blanket fort', 100, 270],
+  // Reading room
+  ['shop-knitting-basket', 'Knitting basket', 30, 138],
+  ['shop-bubble-aquarium', 'Bubble aquarium', 55, 148],
+  ['shop-record-console', 'Record console', 70, 220],
+  ['shop-typewriter-desk', 'Typewriter desk', 75, 200],
+  ['shop-shell-chaise', 'Seashell chaise', 90, 256],
+  ['shop-reading-booth', 'Reading booth', 105, 257],
+  // Dream room
+  ['shop-cloud-chandelier', 'Cloud chandelier', 35, 141, 'wall'],
+  ['shop-rainbow-rack', 'Rainbow coat rack', 45, 184],
+  ['shop-teapot-cart', 'Tea trolley', 55, 172],
+  ['shop-cookie-hutch', 'Cookie hutch', 75, 201],
+  ['shop-bulb-vanity', 'Light-up vanity', 100, 204],
+  ['shop-moon-swing', 'Crescent swing chair', 130, 223],
+].map(([key, name, price, width, kind = 'object']) => ({key, name, price, width, kind}))

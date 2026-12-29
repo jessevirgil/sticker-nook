@@ -1,8 +1,10 @@
 import {motifs} from './arrange.js'
+import {shopFurniture} from './shop-furniture.js'
 
-// Stable offer IDs track purchases. The base sticker key keeps the room art,
-// turn controls and painting tools available for each shop finish.
-export const offers = [
+export const offers = shopFurniture.map(({key, name, price}) => ({id: key, key, name, price}))
+
+// Resolve these IDs for players who bought the original finishes.
+export const legacyOffers = [
   // Garden room
   ['peach-petal-vase', 'vase', 'Peach petal vase', 30, '#ff9e80', '#6ea9a4', 'Flowers', '#fff6e4'],
   ['berry-patch-stool', 'stool', 'Berry patch stool', 40, '#c65a88', '#668d6b', 'Hearts', '#ffe1e9'],

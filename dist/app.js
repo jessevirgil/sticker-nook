@@ -4,7 +4,7 @@ import {Game,capacity,clone} from './game.js'
 import {W,H,surface} from './room.js'
 import {images,urls,loadArt,loadSticker,loadRear,render,picture,findItem,over,size,place,clamp,dragPainter,sample} from './paint.js'
 import {icon} from './icons.js'
-import {turn,paintable,ordered,restack} from './arrange.js'
+import {turn,canTurn,paintable,ordered,restack} from './arrange.js'
 import {openMaker} from './maker.js'
 import {makePlayer,tracks} from './music.js'
 import {drawings,isDrawing} from './sketches.js'
@@ -104,7 +104,7 @@ function refreshToolbar(){
   editor.querySelector('[data-tool=brush]').hidden=!custom
   editor.querySelector('[data-tool=pencil]').hidden=!drawn
   editor.querySelector('[data-tool=layers]').hidden=custom||drawn
-  if(custom)loadRear(selected.key).catch(()=>{})
+  if(canTurn(selected.key)&&!drawn)loadRear(selected.key).catch(()=>{})
   const {maxH}=size(selected),pt=screenPoint(selected)
   const bounds=work.getBoundingClientRect(),half=editor.offsetWidth/2
   const offset=maxH*view.width*view.zoom/W/2+13
@@ -206,7 +206,8 @@ function newSticker(key,x,y,offer){
   const side=catalog[key].facing
   const flip=x>500?(side==='right'||facesRight.has(key)):(side==='left'||facesLeft.has(key))
   const item=piece([key,x,y,flip?-1:1])
-  if(offer)Object.assign(item,{design:clone(offer.design),decoration:offer.id})
+  if(offer)item.decoration=offer.id
+  if(offer?.design)item.design=clone(offer.design)
   return place(item,x,y)
 }
 function pick(key,pt,offer){
@@ -241,7 +242,7 @@ async function edit(tool){
   if(tool==='layers'){layers();return}
   if(tool==='bin'){change(s=>s.items.splice(s.items.indexOf(it),1),null,true);return}
   if(tool==='copy'){addItem(place(clone(it),it.x+(it.x>680?-63:63),it.y+31));return}
-  if(tool==='turn'&&paintable(it.key)&&!it.rear){
+  if(tool==='turn'&&canTurn(it.key)&&!isDrawing(it.key)&&!it.rear){
     try{await loadRear(it.key)}catch{notify('Could not load the other side. Try again.');return}
     if(it!==selected||drag||dialog.open)return
   }
@@ -917,7 +918,7 @@ async function boot(){
     market.updateBalance()
     track('visited')
     $('loading').hidden=true
-    Promise.allSettled(Object.keys(catalog).filter(key=>!isDrawing(key)).map(loadSticker))
+    Promise.allSettled(Object.keys(catalog).filter(key=>!isDrawing(key)&&!catalog[key].shopExclusive).map(loadSticker))
     if(!game.save()){storageWarning=true;notify('Saving is off. Use Save to keep a picture.')}
     if('serviceWorker'in navigator && location.protocol!=='file:'&&!window.embedded){
       navigator.serviceWorker.register('./sw.js').catch(()=>{})

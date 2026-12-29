@@ -1,4 +1,5 @@
 import {collections} from './furniture.js'
+import {shopFurniture} from './shop-furniture.js'
 
 // Positions use a 1000 × 840 drawing surface. The width is measured before
 // the projection onto a wall. A negative scale mirrors a sticker.
@@ -42,6 +43,10 @@ for(const [name,entries] of collections){
   for(const [key,label,width,facing='right'] of entries){
     catalog[key]={name:label,width,group:0,kind:'object',facing}
   }
+}
+
+for (const {key, name, width, kind} of shopFurniture) {
+  catalog[key] = {name, width, kind, group: kind === 'wall' ? 2 : 0, facing: 'right', shopExclusive: true}
 }
 
 export const themes = [

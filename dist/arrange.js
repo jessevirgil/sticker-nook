@@ -58,7 +58,7 @@ export function splitLayers(items,original,kind){
 
 export const motifs=['Plain','Hearts','Stars','Flowers','Dots','Stripes','Checks','Bows']
 export const stamps=['Heart','Star','Flower','Bow','Paw','Smile','Cherry','Moon']
-export const paintable=key=>Object.hasOwn(rearFrames,key)
+export const paintable=key=>Object.hasOwn(rearFrames,key)&&!catalog[key]?.shopExclusive
 export const defaultDesign=()=>({body:'',detail:'',pattern:0,ink:'#fff8dc',marks:[]})
 const hex=val=>typeof val==='string'&&/^#[a-f0-9]{6}$/i.test(val)
 const index=(i,array)=>Number.isInteger(i)&&i>=0&&i<array.length
