@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d7efff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sticker Nook">
+<meta name="description" content="Make your own cozy rooms with illustrated stickers. Play freely or try a picture puzzle.">
+<title>Sticker Nook</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon.png">
+<link rel="apple-touch-icon" href="art/apple.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><img src="art/logo.webp" alt="Sticker Nook" draggable="false"></h1>
+    <button class="pill" id="roomChoice" aria-haspopup="dialog" title="Choose a room"><span data-i="home"></span><span id="roomName">Cozy Bedroom</span><span data-i="down"></span></button>
+    <div class="controls">
+      <button class="round" id="sound" aria-label="Sound" title="Sound" aria-pressed="true" data-i="volume"></button>
+      <button class="round" id="help" aria-label="How to play" title="How to play" data-i="help"></button>
+      <button class="pill primary" id="save" aria-label="Save picture"><span data-i="camera"></span><span>Save</span></button>
+    </div>
+  </header>
+  <main>
+    <section id="play" aria-label="Your room">
+      <div id="workspace">
+        <div id="world">
+          <canvas id="scene" width="1800" height="1512" aria-label="Decorate your room. Drag a sticker or tap to add one. Use arrow keys to move it." tabindex="0"></canvas>
+        </div>
+        <div class="bubble" id="edit" hidden role="group" aria-label="Edit sticker"></div>
+      </div>
+      <div class="tools" role="group" aria-label="Room tools">
+        <button class="round" id="undo" aria-label="Undo" title="Undo" data-i="undo" disabled></button>
+        <button class="round" id="redo" aria-label="Redo" title="Redo" data-i="redo" disabled></button>
+        <div class="divider"></div>
+        <button class="round" id="style" aria-label="Wallpaper and floor" title="Wallpaper and floor" data-i="palette"></button>
+        <button class="round" id="guide" aria-label="Picture puzzle" title="Picture puzzle" data-i="guide"></button>
+        <button class="round" id="clear" aria-label="Clear room" title="Clear room" data-i="bin"></button>
+      </div>
+      <div id="zoom" class="bubble" role="group" aria-label="Room zoom">
+        <button id="minus" aria-label="Zoom out" title="Zoom out" data-i="minus" disabled></button>
+        <button id="fit" aria-label="Fit room" title="Fit room" data-i="fit"></button>
+        <button id="plus" aria-label="Zoom in" title="Zoom in" data-i="plus"></button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+    </section>
+    <section id="book" aria-label="Sticker book">
+      <div id="tabs" role="group" aria-label="Sticker categories"></div>
+      <div class="cover">
+        <div class="paper">
+          <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <h2><span class="flourish"></span><span id="category">Furniture</span><span class="flourish"></span></h2>
+          <div id="stickers"></div>
+          <div id="puzzleActions" hidden>
+            <button id="peek" class="pill"><span data-i="eye"></span>Peek</button>
+            <button id="exit" class="pill">Free play</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="dialog" aria-labelledby="title">
+  <button id="close" class="round" data-i="close" title="Close" aria-label="Close"></button>
+  <h2 id="title"></h2>
+  <div id="content"></div>
+</dialog>
+<div id="loading"><span>Opening your sticker book…</span></div>
+<div id="floating" hidden><img alt=""></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
