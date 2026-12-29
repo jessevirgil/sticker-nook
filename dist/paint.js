@@ -1,8 +1,7 @@
-import {catalog,groups,furniturePages} from './catalog.js'
+import {catalog,groups,furniturePages,rooms} from './catalog.js'
 import {W,H,pitch,backdrop,surface,carpet} from './room.js'
 
 export const images={}, urls={}, masks={}
-export const asset=name=>window.embedded?.[name]||name
 const baseCache = new Map()
 function base({theme,floor}) {
   const id=theme+':'+floor
@@ -13,6 +12,37 @@ function base({theme,floor}) {
   return baseCache.get(id)
 }
 const pending = new Map()
+// A thumbnail, a dragged sticker and the canvas all use the same decoded
+// file. Keep its local URL until the document closes, including offline.
+async function illustration(key){
+  const path='art/'+key+'.webp'
+  const embedded=window.embedded?.[path]
+  for(let attempt=0;attempt<3;attempt++){
+    let local
+    try{
+      if(!embedded){
+        const controller=new AbortController()
+        const limit=setTimeout(()=>controller.abort(),20000)
+        try{
+          // A final fresh request can recover from a damaged offline entry.
+          const response=await fetch(path+(attempt===2?'?retry=1':''),{
+            signal:controller.signal,cache:attempt?'reload':'default'
+          })
+          if(!response.ok)throw Error('Sticker unavailable')
+          local=URL.createObjectURL(await response.blob())
+        }finally{clearTimeout(limit)}
+      }
+      const img=new Image()
+      img.src=embedded||local
+      await img.decode()
+      return img
+    }catch(error){
+      if(local)URL.revokeObjectURL(local)
+      if(embedded||attempt===2)throw error
+      await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)))
+    }
+  }
+}
 export function loadSticker(key) {
   if (pending.has(key))return pending.get(key)
   const ready=(async()=>{
@@ -20,11 +50,8 @@ export function loadSticker(key) {
       images[key]=carpet(key)
       urls[key]=images[key].toDataURL()
     } else {
-      const img=new Image()
-      urls[key]=asset('art/'+key+'.webp')
-      img.src=urls[key]
-      await img.decode()
-      images[key]=img
+      images[key]=await illustration(key)
+      urls[key]=images[key].src
     }
     if(key==='sky') return
     const ctx=surface(64,64)
@@ -36,10 +63,10 @@ export function loadSticker(key) {
   return ready
 }
 export async function loadArt(savedItems=[]){
-  // Keep the initial network cost independent of the extra pages. All
-  // previously placed art must be available before rendering saved rooms.
-  const needed=new Set(['sky',...savedItems.map(it=>it.key),...furniturePages[0].items])
-  for(const group of groups.slice(1))for(const key of group.items)needed.add(key)
+  // Other trays can finish loading after the room is already playable.
+  const needed=new Set(['sky','cat',...savedItems.map(it=>it.key),
+    ...furniturePages[0].items,...groups.map(g=>g.icon)])
+  for(const room of rooms)for(const [key] of room.puzzle)needed.add(key)
   await Promise.all([...needed].map(loadSticker))
 }
 export function size(item) {

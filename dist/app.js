@@ -585,7 +585,7 @@ async function boot(){
     await loadArt(game.pages.flatMap(pg=>pg.state.items))
     initBook();setup();refresh()
     $('loading').hidden=true
-    for(const page of furniturePages.slice(1))Promise.allSettled(page.items.map(loadSticker))
+    Promise.allSettled(Object.keys(catalog).map(loadSticker))
     if(!game.save()){storageWarning=true;notify('Saving is off. Use Save to keep a picture.')}
     if('serviceWorker'in navigator && location.protocol!=='file:'&&!window.embedded){
       navigator.serviceWorker.register('./sw.js').catch(()=>{})
