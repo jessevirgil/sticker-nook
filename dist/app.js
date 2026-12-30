@@ -4,7 +4,7 @@ import {Game,capacity,clone} from './game.js'
 import {W,H,surface} from './room.js'
 import {images,urls,loadArt,loadSticker,loadRear,render,picture,findItem,over,size,place,clamp,dragPainter,sample} from './paint.js'
 import {icon} from './icons.js'
-import {turn,canTurn,paintable,ordered,restack} from './arrange.js'
+import {face,turn,canTurn,paintable,ordered,restack} from './arrange.js'
 import {openMaker} from './maker.js'
 import {makePlayer,tracks} from './music.js'
 import {drawings,isDrawing} from './sketches.js'
@@ -19,7 +19,7 @@ const game=new Game()
 const slider=$('pageSlider')
 const myTab=groups.length,shopTab=myTab+1,perPage=11
 const economy=new Economy()
-const market=createEconomyPanel({game:economy,modal:show,notify,preview:decorationPreview,
+const market=createEconomyPanel({game:economy,modal:show,notify,preview:decorationPreview,findSticker,
   onPurchase:()=>{if(!game.challenge){category=shopTab;shopPage=Math.ceil(economy.collection.length/perPage)-1;fillBook()}}})
 const groupTasks=['furniture','decor','walls','kitchen','friends','play']
 let shelf=0,albumPage=0,shopPage=0
@@ -41,17 +41,22 @@ function button(label,html,action,cls=''){
   return b
 }
 function stickerImage(key){return '<img draggable="false" alt="" src="'+urls[key]+'">'}
-function decorationPreview(offer){
+function decorationPreview({key,design},direction=0){
   const thumb=document.createElement('canvas')
   thumb.width=200;thumb.height=150
   thumb.setAttribute('aria-hidden','true')
-  loadSticker(offer.key).then(()=>sample(thumb,{key:offer.key,design:offer.design})).catch(()=>{
+  const item={key,design}
+  if(direction)face(item,direction)
+  Promise.all([loadSticker(key),item.rear&&loadRear(key)]).then(()=>sample(thumb,item)).catch(()=>{
     thumb.replaceWith(Object.assign(document.createElement('span'),{textContent:'Preview unavailable'}))
   })
   return thumb
 }
-function track(...events){
-  economy.record(events,game.index).then(()=>market.tick())
+function track(events,stickerKey){
+  economy.record(Array.isArray(events)?events:[events],game.index,stickerKey).then(result=>{
+    market.tick()
+    if(result.completed&&!dialog.open&&$('notice').hidden)notify('Quest complete! Claim your coins in Tasks.')
+  })
 }
 function stickerName(item){
   return economy.decoration(item.decoration)?.name||catalog[item.key].name
@@ -174,10 +179,14 @@ function step(back){
   selected=null;peek=false;pop(back);refresh()
   if(game.challenge && !game.missing.length)completed()
 }
-function addItem(it) {
+function addItem(it,copied=false) {
   if(game.state.items.length>=capacity){notify('Your room is full. Take a sticker out first.');return}
-  change(state=>state.items.push(it),it)
-  track('placed',groupTasks[catalog[it.key].group])
+  if(!change(state=>state.items.push(it),it))return
+  const events=['placed',groupTasks[catalog[it.key].group]]
+  if(copied)events.push('copied')
+  track(events,it.key)
+  const target=tray.querySelector('.quest-target')
+  if(target?.dataset.key===it.key)target.classList.remove('quest-target')
   const {x,y}=screenPoint(it);spark(x,y)
 }
 function startPosition(key,offer){
@@ -241,7 +250,7 @@ async function edit(tool){
   if(tool==='pencil'){sketch(it);return}
   if(tool==='layers'){layers();return}
   if(tool==='bin'){change(s=>s.items.splice(s.items.indexOf(it),1),null,true);return}
-  if(tool==='copy'){addItem(place(clone(it),it.x+(it.x>680?-63:63),it.y+31));return}
+  if(tool==='copy'){addItem(place(clone(it),it.x+(it.x>680?-63:63),it.y+31),true);return}
   if(tool==='turn'&&canTurn(it.key)&&!isDrawing(it.key)&&!it.rear){
     try{await loadRear(it.key)}catch{notify('Could not load the other side. Try again.');return}
     if(it!==selected||drag||dialog.open)return
@@ -260,7 +269,10 @@ async function edit(tool){
       Object.assign(it,place(it,it.x,it.y))
     }
   },it)
-  if(changed&&tool==='turn')track('turned')
+  if(!changed)return
+  if(tool==='turn')track('turned')
+  if(tool==='flip')track('flipped')
+  if(tool==='smaller'||tool==='bigger')track(['resized',tool])
 }
 function currentBookPage(){
   if(category===myTab)return albumPage
@@ -611,8 +623,8 @@ function setup(){
   new ResizeObserver(resize).observe(work)
   resize()
 }
-function reset(){
-  category=0;selected=null;peek=false;zoom(1)
+function reset(nextCategory=0){
+  category=nextCategory;selected=null;peek=false;zoom(1)
   fillBook();refresh();resize();pop()
 }
 function close(){dialog.close()}
@@ -800,16 +812,31 @@ function layers(){
   if(chosen)rows.get(chosen)?.scrollIntoView({block:'nearest'})
   actions(['Done',close,true])
 }
+function enterRoom(index,nextCategory){
+  game.exitPuzzle()
+  game.index=index
+  track('visited')
+  game.save();close();reset(nextCategory)
+}
+function findSticker(key,roomIndex=game.index){
+  // A hint opens the right page, leaving the actual decorating to the player.
+  if(game.challenge){
+    close();notify('Finish or exit the puzzle to decorate your room.')
+    return
+  }
+  const group=catalog[key].group
+  if(group===0)shelf=furniturePages.findIndex(page=>page.items.includes(key))
+  if(roomIndex!==game.index)enterRoom(roomIndex,group)
+  else {close();category=group;fillBook()}
+  const target=tray.querySelector('[data-key="'+key+'"]')
+  target.classList.add('quest-target')
+  target.focus({preventScroll:true})
+}
 function chooseRoom(){
   show('Choose a room','<div class="room-grid"></div><p>Each room saves in this browser.</p>')
   if(storageWarning)content.lastElementChild.textContent='Saving is off in this browser. Save a picture before leaving.'
   rooms.forEach((r,i)=>{
-    const b=button(r.name,'',()=>{
-      game.exitPuzzle()
-      game.index=i
-      track('visited')
-      game.save();close();reset()
-    },'room-card')
+    const b=button(r.name,'',()=>enterRoom(i),'room-card')
     const ctx=surface(W,H,.32)
     render(ctx.canvas,game.pages[i].state)
     b.append(ctx.canvas,r.name)
@@ -845,7 +872,7 @@ function styleRoom(){
       if(game.state.theme!==draft.theme)events.push('wallpaper')
       if(game.state.floor!==draft.floor)events.push('floor')
     }
-    if(change(s=>{s.theme=draft.theme;s.floor=draft.floor})&&events.length)track(...events)
+    if(change(s=>{s.theme=draft.theme;s.floor=draft.floor})&&events.length)track(events)
     close()
   },true])
 }
@@ -865,7 +892,8 @@ function help(){
     '<div class="how">'+icon('turn')+'<p>Try drawing a Back too. With both sides, Turn keeps your furniture upright. With one side, Turn spins the drawing like a paper sticker.</p></div>'+
     '<div class="how">'+icon('music')+'<p>Tap the notes to choose a song. Tap the same song to stop it. The speaker turns sticker sounds on and off.</p></div>'+
     '<div class="how">'+icon('palette')+'<p>Paint the walls and floor. Tap the room name to visit another room.</p></div>'+
-    '<div class="how">'+icon('shop')+'<p>Check Tasks to earn coins. Spend them in the shop and find your purchases under Bought in the sticker book.</p></div>'+
+    '<div class="how">'+icon('guide')+'<p>Open Tasks to earn coins with Quests and Goals. Tap a quest picture to find that sticker in the book. Remember to claim your rewards!</p></div>'+
+    '<div class="how">'+icon('shop')+'<p>Quests and the shop each refresh free every 6 hours. Spend 50 coins to refresh either one early. Find your new furniture under Bought.</p></div>'+
     '<div class="how">'+icon('fit')+'<p>Pinch or use + for a closer look. Drag an empty spot to look around. Tap the corners to zoom back out.</p></div>'+
     '<div class="how">'+icon('guide')+'<p>Open the little book to play a picture puzzle. Tap a sticker for help placing it.</p></div>'+
     '<div class="how">'+icon('camera')+'<p>Rooms save in this browser. Save a picture to keep a copy outside the game.</p></div>')

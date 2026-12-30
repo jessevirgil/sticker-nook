@@ -146,7 +146,8 @@ export function size(item) {
   const other=item.rear&&data.twoSided
   const img=other?backs[key]:images[key]
   const w=(other?data.backWidth:data.width)*scale
-  const skew=data.kind==='wall'?(x<500?-pitch:pitch):0
+  // A hanging light stays upright even when placed against an angled wall.
+  const skew=data.kind==='wall'&&!data.hanging?(x<500?-pitch:pitch):0
   const h=w*img.height/img.width*(skew?1.1:1)
   const angle=(item.tilt||0)*Math.PI/180, ca=Math.abs(Math.cos(angle)),sa=Math.abs(Math.sin(angle))
   const maxW=w*ca+h*sa,maxH=w*sa+h*ca

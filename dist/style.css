@@ -710,7 +710,9 @@ dialog.sketchpad{
 .economy-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 dialog.economy-dialog{width:min(660px,96vw);max-height:calc(100dvh - 24px);scrollbar-color:#cf9d72 #fff3dc}
-.economy-dialog h2{margin-bottom:15px}
+dialog.economy-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.economy-dialog h2{flex:none;margin-bottom:15px}
+.economy-dialog #content{min-height:0;overflow:auto;overscroll-behavior:contain;margin:-8px;padding:8px}
 dialog.economy-confirm{width:min(425px,94vw)}
 .economy-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#fff0cb;border:1.5px solid #e8c593;border-radius:15px;padding:8px 12px}
 .economy-summary p{font-size:clamp(14px,3.1vw,17px)}
@@ -722,6 +724,12 @@ dialog.economy-confirm{width:min(425px,94vw)}
 .economy-dialog button:disabled:is(:hover,:active){transform:none;filter:none}
 .economy-dialog button[aria-busy=true]{opacity:.65;cursor:progress}
 
+.reward-ready{position:relative}
+.reward-ready::after{content:"";position:absolute;top:-3px;right:-2px;width:11px;height:11px;background:#fb7460;border-radius:50%;border:2px solid #fffbef;box-shadow:0 1px 2px #8041245e}
+.task-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:18px;margin-bottom:10px;background:#f5e4ce}
+.task-tab{font-size:19px;min-height:42px;border-radius:14px}
+.task-tab[aria-pressed=true]{background:#fffdf7;box-shadow:0 2px 3px #9a623c40}
+.task-tab[aria-pressed=true][data-section=quests]{background:#dfecfb}
 .task-difficulties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
 .task-difficulty{min-height:44px;border-radius:13px;border:1.5px solid #dec0a0;background:#fff3df;font-size:17px}
 .task-difficulty[aria-pressed=true]{border-color:#b5754c;box-shadow:inset 0 -3px #efbd82;background:#ffe1aa}
@@ -740,13 +748,56 @@ dialog.economy-confirm{width:min(425px,94vw)}
 #content .task-claim{height:40px;font-size:15px;padding:0 .76em;background:#e4edc1;box-shadow:inset 0 2px #fff8,inset 0 -3px #cbd88d,0 2px #aa885b}
 #content .task-claim:disabled{background:#f9eddb;border-color:#dcc2a6;color:#79563e;box-shadow:none}
 
+.quest-actions,.quest-past{display:flex;align-items:center;justify-content:space-between;gap:8px 15px;margin:10px 0 12px;text-align:left}
+.quest-actions p,.quest-past p,.quest-card p,.quest-warning{font-size:15px;line-height:1.32}
+#content .quest-refresh{background:#fff1c3;font-size:16px}
+#content .quest-refresh:disabled{background:#f6ead8;border-color:#d9bea2;color:#734d35;box-shadow:none}
+.quest-warning{margin-top:12px}
+.quest-past:empty{display:none}
+.quest-past{padding:9px 12px;background:#eef5d5;border-radius:15px}
+.quest-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quest-card{display:flex;flex-direction:column;gap:6px;border:1.5px solid #e6cbaa;border-radius:17px;background:#fff6e5;text-align:left;padding:10px 11px;min-width:0}
+.quest-heading,.quest-footer,.quest-activity{display:flex;align-items:center;gap:7px}
+.quest-heading h3{flex:1;margin:0;min-width:0;font-size:18px;overflow-wrap:anywhere}
+.quest-level{padding:3px 6px;border-radius:8px;font:850 12px/1.25 Nunito,sans-serif}
+[data-level=easy] .quest-level{color:#3e5a34;background:#d7efb9}
+[data-level=medium] .quest-level{color:#395476;background:#d3e8fc}
+[data-level=hard] .quest-level{color:#704168;background:#f5d5ed}
+.quest-heading .economy-amount{gap:4px;font:600 16px Fredoka,sans-serif;color:#774819}
+.quest-stickers{display:flex;gap:5px}
+.quest-picture{flex:0 1 47px;position:relative;min-width:0;height:45px;background:#fffdfa;border-radius:11px;border:1px solid #dfc29f;box-shadow:0 2px #f1dabe}
+.quest-picture:hover,.quest-picture:active{background:#ffedb4;border-color:#b78240}
+.quest-picture canvas{width:100%;height:100%;object-fit:contain}
+.quest-check{position:absolute;bottom:-2px;right:-3px;display:grid;place-items:center;background:#d4efb7;color:#325f2a;border:1px solid #71a261;border-radius:50%;width:18px;height:18px}
+.quest-check svg{width:13px;height:13px}
+.quest-activity{flex:1;gap:12px}
+.quest-activity small{display:block;font-size:12px;color:#556032}
+.quest-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;background:#ffedce;border-radius:50%}
+.quest-icon svg{width:32px;height:32px}
+.quest-footer{margin-top:auto;gap:12px;padding-top:3px}
+.quest-footer .task-progress{flex:1;min-width:0}
+.quest-footer progress{flex:1}
+#stickers .quest-target{background:#fff0a6;box-shadow:inset 0 0 0 3px #d38837}
+@media(max-width:600px){
+ .quest-list{grid-template-columns:1fr}
+ .quest-actions{flex-direction:column;text-align:center}
+ .quest-actions p{max-width:29em}
+ .quest-past{flex-wrap:wrap;justify-content:center}
+ .quest-activity{min-height:56px}
+}
+
 .shop-actions{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;margin:12px 0}
 #content .shop-refresh{background:#fff1c3;font-size:16px}
 #content .shop-refresh:disabled,#content .shop-buy:disabled{background:#f6ead8;border-color:#d9bea2;color:#734d35;box-shadow:none}
 .shop-actions p{font-size:14px}
 .shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .shop-card{display:grid;align-content:center;justify-items:center;grid-template-rows:auto minmax(2.25em,auto) auto;gap:5px;min-width:0;text-align:center;border:1.5px solid #e2bda1;border-radius:17px;background:#fff4e2;padding:7px 5px 10px}
-.shop-art{display:grid;place-items:center;width:100%;height:clamp(74px,12dvh,113px);border-radius:12px;background:radial-gradient(ellipse at center,#fffefa,#f8e9d5)}
+.shop-hint{font-size:14px;margin:0 0 8px}
+.shop-art{position:relative;display:grid;place-items:center;width:100%;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:clamp(82px,13dvh,120px);border-radius:12px;background:radial-gradient(ellipse at center,#fffefa,#f8e9d5)}
+.shop-turn{position:absolute;right:1px;bottom:1px;display:grid;place-items:center;width:30px;height:30px;background:#fffdf4ee;border:1px solid #dcb390;border-radius:50%;box-shadow:0 1px 2px #743d263d}
+.shop-turn svg{width:22px;height:22px}
+.shop-art:hover .shop-turn,.shop-art:focus-visible .shop-turn{background:#ffedb4}
+.shop-art:active .shop-turn{transform:translateY(1px)}
 .shop-art :is(canvas,img){display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
 .shop-card h3{align-self:center;padding:0 2px}
 #content .shop-buy,.shop-owned{height:42px;font-size:16px;padding:0 .64em}

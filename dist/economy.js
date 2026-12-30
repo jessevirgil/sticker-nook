@@ -1,8 +1,10 @@
 import {rooms} from './catalog.js'
 import {offers,legacyOffers} from './shop-stock.js'
+import {questsFor} from './quests.js'
 
-const previousEconomyKey = 'sticker-nook-economy-v1'
-export const economyKey = 'sticker-nook-economy-v2'
+// Older tabs write a wallet without quests. Read it once, then keep all
+// rewards, spending and progress together in the upgraded save.
+export const economyKey = 'sticker-nook-economy-v3'
 export const refreshPrice = 50
 export const rotationDuration = 6 * 60 * 60 * 1000
 
@@ -83,6 +85,65 @@ function shopWindow(state, now) {
   const elapsed = Math.floor(Math.max(0, now - state.shop.startsAt) / rotationDuration)
   return {rotation: state.shop.rotation + elapsed, endsAt: state.shop.startsAt + (elapsed + 1) * rotationDuration}
 }
+function newBoard(rotation, endsAt, savedCoins = 0) {
+  return {rotation, endsAt, savedCoins, progress: {}, claimed: []}
+}
+function questCards(board) {
+  return questsFor(board.rotation).map(quest => {
+    const value = board.progress[quest.id]
+    const checks = Array.isArray(value) ? value : []
+    const progress = Array.isArray(value) ? checks.length : value
+    return {...quest, checks, progress: progress ?? 0, claimed: board.claimed.includes(quest.id)}
+  })
+}
+function replaceBoard(board, rotation, endsAt) {
+  let coins = board.savedCoins
+  for (const quest of questCards(board)) {
+    if (!quest.claimed && quest.progress === quest.target) coins += quest.reward
+  }
+  return newBoard(rotation, endsAt, coins)
+}
+function currentBoard(board, now) {
+  if (now < board.endsAt) return board
+  // Only the last played set can contain earned rewards, even after days away.
+  const turns = 1 + Math.floor((now - board.endsAt) / rotationDuration)
+  return replaceBoard(board, board.rotation + turns, board.endsAt + turns * rotationDuration)
+}
+function readBoard(saved, now) {
+  if (!isCount(saved?.rotation) || !isCount(saved.endsAt)) {
+    const rotation = Math.floor(now / rotationDuration)
+    return newBoard(rotation, (rotation + 1) * rotationDuration)
+  }
+  const board = newBoard(saved.rotation, saved.endsAt, isCount(saved.savedCoins) ? saved.savedCoins : 0)
+  for (const {id, stickers, differentRooms, target} of questsFor(board.rotation)) {
+    const value = saved.progress?.[id]
+    if (stickers) board.progress[id] = strings(value, key => stickers.includes(key))
+    else if (differentRooms) board.progress[id] = roomList(value).slice(0, target)
+    else if (isCount(value)) board.progress[id] = Math.min(value, target)
+    if (Array.isArray(saved.claimed) && saved.claimed.includes(id)) board.claimed.push(id)
+  }
+  return currentBoard(board, now)
+}
+function recordQuests(board, events, roomIndex, stickerKey) {
+  let completed = 0
+  for (const quest of questCards(board)) {
+    if (quest.claimed || quest.progress === quest.target) continue
+    if (quest.stickers) {
+      if (!events.includes('placed') || !quest.stickers.includes(stickerKey)) continue
+      if (quest.room !== undefined && quest.room !== roomIndex) continue
+      if (quest.checks.includes(stickerKey)) continue
+      board.progress[quest.id] = [...quest.checks, stickerKey]
+    } else {
+      if (!events.includes(quest.event)) continue
+      if (quest.differentRooms) {
+        if (!Number.isInteger(roomIndex) || !rooms[roomIndex] || quest.checks.includes(roomIndex)) continue
+        board.progress[quest.id] = [...quest.checks, roomIndex]
+      } else board.progress[quest.id] = quest.progress + 1
+    }
+    if (quest.progress + 1 === quest.target) completed++
+  }
+  return completed
+}
 function normalize(data, now) {
   const today = day(now)
   const daily = data?.daily?.day === today ? data.daily : null
@@ -94,6 +155,7 @@ function normalize(data, now) {
     rooms: Object.fromEntries(roomMetrics.map(metric => [metric, roomList(data?.rooms?.[metric])])),
     daily: {day: today, progress: counts(daily?.progress, dailyCounters),
       claimed: strings(daily?.claimed, id => byTask.get(id)?.daily)},
+    quests: readBoard(data?.quests, now),
     shop: {
       startsAt: isCount(data?.shop?.startsAt) ? data.shop.startsAt : 0,
       rotation: isCount(data?.shop?.rotation) ? data.shop.rotation : 0,
@@ -114,7 +176,8 @@ export class Economy {
   }
   read() {
     try {
-      const stored = localStorage.getItem(economyKey) ?? localStorage.getItem(previousEconomyKey)
+      const stored = localStorage.getItem(economyKey) ?? localStorage.getItem('sticker-nook-economy-v2')
+        ?? localStorage.getItem('sticker-nook-economy-v1')
       return normalize(JSON.parse(stored), Date.now())
     } catch (error) {
       return error instanceof SyntaxError ? normalize(null, Date.now()) : null
@@ -130,6 +193,11 @@ export class Economy {
     const state = this.state.daily.day === day(Date.now()) ? this.state : normalize(this.state, Date.now())
     return tasks.map(task => ({...task, progress: Math.min(task.target, progressFor(state, task)),
       claimed: claimedBy(state, task).includes(task.id)}))
+  }
+  questBoard() {
+    const board = currentBoard(this.state.quests, Date.now())
+    const {rotation, endsAt, savedCoins} = board
+    return {rotation, endsAt, savedCoins, quests: questCards(board)}
   }
   shop() {
     const {rotation, endsAt} = shopWindow(this.state, Date.now())
@@ -164,7 +232,7 @@ export class Economy {
     }
     return apply()
   }
-  record(events, roomIndex) {
+  record(events, roomIndex, stickerKey) {
     return this.update(state => {
       for (const event of events) {
         if (Object.hasOwn(state.progress, event)) state.progress[event]++
@@ -175,6 +243,37 @@ export class Economy {
           if (events.includes(event) && !state.rooms[metric].includes(roomIndex)) state.rooms[metric].push(roomIndex)
         }
       }
+      return {ok: true, completed: recordQuests(state.quests, events, roomIndex, stickerKey)}
+    })
+  }
+  claimQuest(id, expectedRotation) {
+    return this.update(state => {
+      const board = state.quests
+      if (board.rotation !== expectedRotation) return {ok: false, reason: 'questsChanged'}
+      const quest = questCards(board).find(item => item.id === id)
+      if (!quest || quest.progress < quest.target) return {ok: false, reason: 'incomplete'}
+      if (quest.claimed) return {ok: false, reason: 'claimed'}
+      board.claimed.push(id)
+      state.coins += quest.reward
+      return {ok: true, reward: quest.reward}
+    })
+  }
+  claimPastQuests() {
+    return this.update(state => {
+      const reward = state.quests.savedCoins
+      if (!reward) return {ok: false, reason: 'claimed'}
+      state.quests.savedCoins = 0
+      state.coins += reward
+      return {ok: true, reward}
+    })
+  }
+  refreshQuests(expectedRotation) {
+    return this.update(state => {
+      const board = state.quests
+      if (board.rotation !== expectedRotation) return {ok: false, reason: 'questsChanged'}
+      if (state.coins < refreshPrice) return {ok: false, reason: 'funds'}
+      state.quests = replaceBoard(board, board.rotation + 1, Date.now() + rotationDuration)
+      state.coins -= refreshPrice
       return {ok: true}
     })
   }

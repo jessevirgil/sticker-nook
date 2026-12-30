@@ -46,7 +46,8 @@ for(const [name,entries] of collections){
 }
 
 for (const {key, name, width, kind} of shopFurniture) {
-  catalog[key] = {name, width, kind, group: kind === 'wall' ? 2 : 0, facing: 'right', shopExclusive: true}
+  catalog[key] = {name, width, kind, group: kind === 'wall' ? 2 : 0, facing: 'right',
+    hanging: key === 'shop-cloud-chandelier', shopExclusive: true}
 }
 
 export const themes = [
