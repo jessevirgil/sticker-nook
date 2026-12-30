@@ -28,4 +28,11 @@ export const shopFurniture = [
   ['shop-cookie-hutch', 'Cookie hutch', 75, 201],
   ['shop-bulb-vanity', 'Light-up vanity', 100, 204],
   ['shop-moon-swing', 'Crescent swing chair', 130, 223],
+  // Windows & wall art
+  ['shop-flower-frame', 'Pressed-flower oval frame', 35, 92, 'wall'],
+  ['shop-cafe-menu', 'Chalkboard café menu', 45, 102, 'wall'],
+  ['shop-macrame-hanging', 'Woven macramé wall hanging', 55, 104, 'wall'],
+  ['shop-kitten-gallery', 'Kitten portrait gallery trio', 70, 160, 'wall'],
+  ['shop-sun-window', 'Stained-glass sun window', 95, 165, 'wall'],
+  ['shop-porthole-window', 'Starry porthole window', 110, 205, 'wall'],
 ].map(([key, name, price, width, kind = 'object']) => ({key, name, price, width, kind}))

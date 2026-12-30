@@ -46,7 +46,10 @@ function decorationPreview({key,design},direction=0){
   thumb.width=200;thumb.height=150
   thumb.setAttribute('aria-hidden','true')
   const item={key,design}
-  if(direction)face(item,direction)
+  if(direction){
+    if(canTurn(key))face(item,direction)
+    else item.flip=Boolean(direction%2)
+  }
   Promise.all([loadSticker(key),item.rear&&loadRear(key)]).then(()=>sample(thumb,item)).catch(()=>{
     thumb.replaceWith(Object.assign(document.createElement('span'),{textContent:'Preview unavailable'}))
   })

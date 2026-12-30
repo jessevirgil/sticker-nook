@@ -1,5 +1,6 @@
 import {refreshPrice} from './economy.js'
 import {catalog,rooms} from './catalog.js'
+import {canTurn} from './arrange.js'
 import {icon} from './icons.js'
 
 const difficulties=['easy','medium','hard']
@@ -318,17 +319,20 @@ export function createEconomyPanel({game,modal,notify,preview,findSticker,onPurc
     shopActions.append(refresh)
     if(snapshot.canRefresh===false)shopActions.append(node('p','',"You've collected the decorations from the other shop sets!"))
     else if(game.coins<refreshPrice)shopActions.append(control('Earn coins in Tasks',openTasks,'economy-link'))
-    const hint=node('p','shop-hint','Tap a picture to turn the furniture.')
+    const hasTurnable=snapshot.offers.some(offer=>canTurn(offer.key))
+    const hint=node('p','shop-hint',hasTurnable?'Tap a picture to turn the furniture.':'Tap a picture to flip it for either wall.')
     const cards=node('div','shop-grid')
     for(const offer of snapshot.offers){
       const card=node('article','shop-card')
       card.dataset.offer=offer.id
+      const turnable=canTurn(offer.key)
+      const views=turnable?4:2
       const badge=node('span','shop-turn')
-      badge.innerHTML=icon('turn')
-      const art=control('',()=>showSide(((panel.views.get(offer.id)||0)+1)%4),'shop-art')
+      badge.innerHTML=icon(turnable?'turn':'flip')
+      const art=control('',()=>showSide(((panel.views.get(offer.id)||0)+1)%views),'shop-art')
       function showSide(direction){
         panel.views.set(offer.id,direction)
-        art.setAttribute('aria-label',`Turn ${offer.name}, view ${direction+1} of 4`)
+        art.setAttribute('aria-label',`${turnable?'Turn':'Flip'} ${offer.name}, view ${direction+1} of ${views}`)
         art.replaceChildren(preview(offer,direction),badge)
       }
       showSide(panel.views.get(offer.id)||0)
