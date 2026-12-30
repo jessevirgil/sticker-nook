@@ -210,26 +210,19 @@ export function findItem(items,x,y) {
   return order.find(it=>over(it,x,y)) || order.find(it=>over(it,x,y,true))
 }
 function paint(c,it,ghost,active,outlineOnly=false) {
-  const {x,y,key,flip}=it, {w,h,skew,angle,flatH}=size(it)
+  const {x,y,key,flip}=it, {w,h,skew,angle}=size(it)
   c.save()
   if(ghost)c.globalAlpha=.46
   c.translate(x,y)
-  if (!skew && catalog[key].kind==='object' && !ghost&&!outlineOnly) {
-    const spread=w*.52
-    c.save()
-    c.translate(0,flatH*.391);c.scale(1,.27)
-    const g=c.createRadialGradient(0,0,spread*.22,0,0,spread)
-    g.addColorStop(0,'#75330457');g.addColorStop(1,'#77390000')
-    c.fillStyle=g;c.fillRect(-spread,-spread,2*spread,2*spread)
-    c.restore()
-  }
   c.transform(1,skew,0,1,0,0)
   c.rotate(angle)
   c.scale(flip?-1:1,1)
-  const scale=c.canvas.width/W
-  c.shadowColor=active?'#ff6457':'#80361d56'
-  c.shadowBlur=(active?12:4)*scale
-  c.shadowOffsetY=(active?2:4)*scale
+  if(active){
+    const scale=c.canvas.width/W
+    c.shadowColor='#ff6457'
+    c.shadowBlur=12*scale
+    c.shadowOffsetY=2*scale
+  }
   if(!outlineOnly)c.drawImage(artFor(it),-w/2,-h/2,w,h)
   if(outlineOnly || ghost) {
     if(ghost)c.globalAlpha=.82
