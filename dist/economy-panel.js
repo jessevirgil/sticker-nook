@@ -320,7 +320,9 @@ export function createEconomyPanel({game,modal,notify,preview,findSticker,onPurc
     if(snapshot.canRefresh===false)shopActions.append(node('p','',"You've collected the decorations from the other shop sets!"))
     else if(game.coins<refreshPrice)shopActions.append(control('Earn coins in Tasks',openTasks,'economy-link'))
     const hasTurnable=snapshot.offers.some(offer=>canTurn(offer.key))
-    const hint=node('p','shop-hint',hasTurnable?'Tap a picture to turn the furniture.':'Tap a picture to flip it for either wall.')
+    const allWalls=snapshot.offers.every(offer=>catalog[offer.key]?.kind==='wall')
+    const hint=node('p','shop-hint',hasTurnable?'Tap a picture to turn the furniture.':
+      allWalls?'Tap a picture to flip it for either wall.':'Tap a picture to flip the decoration.')
     const cards=node('div','shop-grid')
     for(const offer of snapshot.offers){
       const card=node('article','shop-card')

@@ -22,7 +22,7 @@ export const shopFurniture = [
   ['shop-shell-chaise', 'Seashell chaise', 90, 256],
   ['shop-reading-booth', 'Reading booth', 105, 257],
   // Dream room
-  ['shop-cloud-chandelier', 'Cloud chandelier', 35, 141, 'wall'],
+  ['shop-cloud-chandelier', 'Cloud chandelier', 35, 141, 'wall', true],
   ['shop-rainbow-rack', 'Rainbow coat rack', 45, 184],
   ['shop-teapot-cart', 'Tea trolley', 55, 172],
   ['shop-cookie-hutch', 'Cookie hutch', 75, 201],
@@ -35,4 +35,18 @@ export const shopFurniture = [
   ['shop-kitten-gallery', 'Kitten portrait gallery trio', 70, 160, 'wall'],
   ['shop-sun-window', 'Stained-glass sun window', 95, 165, 'wall'],
   ['shop-porthole-window', 'Starry porthole window', 110, 205, 'wall'],
-].map(([key, name, price, width, kind = 'object']) => ({key, name, price, width, kind}))
+  // Wall shelves, bunting & mobiles
+  ['shop-fabric-bunting', 'Gingham fabric bunting', 30, 185, 'wall'],
+  ['shop-corkboard', 'Postcard corkboard', 45, 148, 'wall'],
+  ['shop-teacup-rack', 'Teacup peg-rack shelf', 55, 175, 'wall'],
+  ['shop-hanging-pothos', 'Hanging pothos planter', 65, 102, 'wall', true],
+  ['shop-crane-mobile', 'Paper-crane & star mobile', 80, 116, 'wall', true],
+  ['shop-cuckoo-clock', 'Cuckoo cottage clock', 105, 106, 'wall'],
+  // Cozy lighting & glow
+  ['shop-candle-trio', 'Beeswax candle trio', 30, 84],
+  ['shop-cottage-nightlight', 'Storybook cottage nightlight', 45, 94],
+  ['shop-paper-lantern', 'Starry rice-paper lantern', 55, 96, 'wall', true],
+  ['shop-snowglobe', 'Glowing cottage snowglobe', 70, 82],
+  ['shop-banker-lamp', "Sage banker's desk lamp", 85, 98],
+  ['shop-tulip-lamp', 'Stained-glass tulip lamp', 105, 96],
+].map(([key, name, price, width, kind = 'object', hanging = false]) => ({key, name, price, width, kind, hanging}))

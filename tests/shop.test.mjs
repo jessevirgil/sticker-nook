@@ -47,7 +47,36 @@ test('Pack 1 Windows & wall art rotation is registered as wall stickers without 
   }
 })
 
-test('shop rotates through all five sets and allows purchasing Pack 1 wall art', async t => {
+test('Packs 2 and 3 set hanging flags and rotate cleanly through shelves 5 and 6', () => {
+  const pack2 = offers.slice(30, 36).map(o => o.key)
+  const pack3 = offers.slice(36, 42).map(o => o.key)
+  assert.deepEqual(pack2, [
+    'shop-fabric-bunting',
+    'shop-corkboard',
+    'shop-teacup-rack',
+    'shop-hanging-pothos',
+    'shop-crane-mobile',
+    'shop-cuckoo-clock',
+  ])
+  assert.deepEqual(pack3, [
+    'shop-candle-trio',
+    'shop-cottage-nightlight',
+    'shop-paper-lantern',
+    'shop-snowglobe',
+    'shop-banker-lamp',
+    'shop-tulip-lamp',
+  ])
+  for (const key of ['shop-cloud-chandelier', 'shop-hanging-pothos', 'shop-crane-mobile', 'shop-paper-lantern']) {
+    assert.equal(catalog[key].kind, 'wall', key)
+    assert.equal(catalog[key].hanging, true, key)
+  }
+  for (const key of ['shop-candle-trio', 'shop-cottage-nightlight', 'shop-snowglobe', 'shop-banker-lamp', 'shop-tulip-lamp']) {
+    assert.equal(catalog[key].kind, 'object', key)
+    assert.equal(catalog[key].hanging, false, key)
+  }
+})
+
+test('shop rotates through all seven sets and allows purchasing new packs', async t => {
   let now = 4 * rotationDuration + 5000
   t.mock.method(Date, 'now', () => now)
   const saved = new Map([['sticker-nook-economy-v3', JSON.stringify({
@@ -74,4 +103,9 @@ test('shop rotates through all five sets and allows purchasing Pack 1 wall art',
   assert.equal(buy.ok, true)
   assert.equal(game.coins, 500 - 95)
   assert.ok(new Economy().collection.some(item => item.id === 'shop-sun-window'))
+
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-fabric-bunting')
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-candle-trio')
 })

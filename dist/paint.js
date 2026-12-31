@@ -88,7 +88,7 @@ export function loadSticker(key) {
   if (pending.has(key))return pending.get(key)
   const ready=(async()=>{
     if(isDrawing(key))return loadDrawing(key)
-    if (catalog[key]?.kind==='rug') {
+    if (catalog[key]?.kind==='rug' && ['daisy','rug','mat'].includes(key)) {
       images[key]=carpet(key)
       urls[key]=images[key].toDataURL()
     } else {
