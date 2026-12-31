@@ -108,4 +108,10 @@ test('shop rotates through all seven sets and allows purchasing new packs', asyn
   assert.equal(game.shop().offers[0].id, 'shop-fabric-bunting')
   now += rotationDuration
   assert.equal(game.shop().offers[0].id, 'shop-candle-trio')
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-watering-can')
+  assert.equal(game.shop().offers[5].id, 'shop-fiddle-fig')
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-honey-pot')
+  assert.equal(game.shop().offers[5].id, 'shop-espresso-machine')
 })

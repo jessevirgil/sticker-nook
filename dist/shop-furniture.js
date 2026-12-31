@@ -49,4 +49,18 @@ export const shopFurniture = [
   ['shop-snowglobe', 'Glowing cottage snowglobe', 70, 82],
   ['shop-banker-lamp', "Sage banker's desk lamp", 85, 98],
   ['shop-tulip-lamp', 'Stained-glass tulip lamp', 105, 96],
+  // Botanicals & indoor garden
+  ['shop-watering-can', 'Floral enamel watering can', 30, 112],
+  ['shop-herb-box', 'Kitchen-herb window box', 45, 152],
+  ['shop-strawberry-pot', 'Terracotta strawberry pot', 60, 118],
+  ['shop-terrarium', 'Glass cloche terrarium', 75, 102],
+  ['shop-sakura-bonsai', 'Cherry-blossom bonsai', 95, 140],
+  ['shop-fiddle-fig', 'Fiddle-leaf fig plant', 115, 128],
+  // Café & bakery counter
+  ['shop-honey-pot', 'Beehive honey pot & dipper', 30, 82],
+  ['shop-biscuit-jar', 'Glass biscuit jar', 40, 84],
+  ['shop-bread-basket', 'Gingham-lined bread basket', 55, 122],
+  ['shop-retro-toaster', 'Buttercream retro toaster', 70, 108],
+  ['shop-tea-stand', 'Tiered afternoon tea stand', 90, 112],
+  ['shop-espresso-machine', 'Pastel retro espresso machine', 115, 124],
 ].map(([key, name, price, width, kind = 'object', hanging = false]) => ({key, name, price, width, kind, hanging}))
