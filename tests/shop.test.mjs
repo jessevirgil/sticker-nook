@@ -22,7 +22,7 @@ test('every shop decoration has catalog metadata, WebP artwork and a service wor
     assert.ok(entry, `missing catalog entry for ${item.key}`)
     assert.equal(entry.shopExclusive, true, item.key)
     assert.equal(entry.kind, item.kind, item.key)
-    assert.equal(entry.group, item.kind === 'wall' ? 2 : 0, item.key)
+    assert.equal(entry.group, item.kind === 'wall' || item.kind === 'rug' ? 2 : 0, item.key)
     const rel = `art/${item.key}.webp`
     assert.ok(fs.existsSync(path.join(distDir, rel)), `missing ${rel}`)
     assert.ok(sw.includes(`"${rel}"`), `${rel} missing from dist/sw.js`)
@@ -76,7 +76,7 @@ test('Packs 2 and 3 set hanging flags and rotate cleanly through shelves 5 and 6
   }
 })
 
-test('shop rotates through all seven sets and allows purchasing new packs', async t => {
+test('shop rotates through all twelve sets and allows purchasing new packs', async t => {
   let now = 4 * rotationDuration + 5000
   t.mock.method(Date, 'now', () => now)
   const saved = new Map([['sticker-nook-economy-v3', JSON.stringify({
@@ -114,4 +114,19 @@ test('shop rotates through all seven sets and allows purchasing new packs', asyn
   now += rotationDuration
   assert.equal(game.shop().offers[0].id, 'shop-honey-pot')
   assert.equal(game.shop().offers[5].id, 'shop-espresso-machine')
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-paint-jar')
+  assert.equal(game.shop().offers[5].id, 'shop-acoustic-guitar')
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-floor-pouf')
+  assert.equal(game.shop().offers[4].id, 'shop-cloud-rug')
+  assert.equal(game.shop().offers[5].id, 'shop-bear-rug')
+  for (const rugKey of ['shop-cloud-rug', 'shop-bear-rug']) {
+    assert.equal(catalog[rugKey].kind, 'rug', rugKey)
+    assert.equal(catalog[rugKey].group, 2, rugKey)
+  }
+  now += rotationDuration
+  assert.equal(game.shop().offers[0].id, 'shop-piggy-bank')
+  assert.equal(game.shop().offers[5].id, 'shop-birdcage')
+  assert.equal(offers.length, 72)
 })

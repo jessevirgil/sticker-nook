@@ -63,4 +63,25 @@ export const shopFurniture = [
   ['shop-retro-toaster', 'Buttercream retro toaster', 70, 108],
   ['shop-tea-stand', 'Tiered afternoon tea stand', 90, 112],
   ['shop-espresso-machine', 'Pastel retro espresso machine', 115, 124],
+  // Art studio, music & hobby
+  ['shop-paint-jar', 'Paintbrush jar & palette', 30, 100],
+  ['shop-sketchbook', 'Open sketchbook & pencil tin', 45, 128],
+  ['shop-spinning-globe', 'Pastel vintage spinning globe', 65, 106],
+  ['shop-music-box', 'Carousel wind-up music box', 80, 112],
+  ['shop-sewing-machine', 'Vintage mint sewing machine', 95, 138],
+  ['shop-acoustic-guitar', 'Acoustic guitar on stand', 115, 108],
+  // Soft textiles, entryway & rugs
+  ['shop-floor-pouf', 'Patchwork quilted floor pouf', 35, 134],
+  ['shop-umbrella-crock', 'Floral umbrella crock', 50, 104],
+  ['shop-quilt-ladder', 'Leaning birch quilt ladder', 70, 132],
+  ['shop-vintage-suitcases', 'Stacked vintage suitcases', 85, 154],
+  ['shop-cloud-rug', 'Fluffy cloud plush rug', 95, 350, 'rug'],
+  ['shop-bear-rug', 'Honey teddy-bear tufted rug', 110, 340, 'rug'],
+  // Whimsical keepsakes & finishing touches
+  ['shop-piggy-bank', 'Daisy ceramic piggy bank', 30, 92],
+  ['shop-mail-caddy', 'Cottage desktop mail caddy', 45, 118],
+  ['shop-hourglass', 'Turned-wood rose hourglass', 60, 88],
+  ['shop-picnic-hamper', 'Wicker picnic hamper', 75, 140],
+  ['shop-koi-bowl', 'Celadon mini koi pond bowl', 95, 132],
+  ['shop-birdcage', 'Vintage canary birdcage', 115, 118],
 ].map(([key, name, price, width, kind = 'object', hanging = false]) => ({key, name, price, width, kind, hanging}))
